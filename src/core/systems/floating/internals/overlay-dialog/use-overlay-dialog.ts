@@ -1,6 +1,8 @@
 import React from 'react';
 import { useDismiss, useFloating, useInteractions, useRole, type OpenChangeReason } from '@floating-ui/react';
 
+import { useOverlayStack } from './hooks/use-overlay-stack.hook.ts';
+
 export type TOverlayCloseReason = 'close-button' | 'overlay' | 'escape' | 'programmatic';
 
 interface IOverlayDialogOptions {
@@ -70,12 +72,13 @@ export const useOverlayDialog = ({
   });
 
   const context = data.context;
+  const overlayStack = useOverlayStack(open, data.elements.floating?.ownerDocument);
 
   const dismiss = useDismiss(context, {
     outsidePressEvent,
-    escapeKey: closeOnEscape,
+    escapeKey: closeOnEscape && overlayStack.topmost,
     outsidePress: (event) => {
-      if (!closeOnOverlay) {
+      if (!closeOnOverlay || !overlayStack.topmost) {
         return false;
       }
 
@@ -92,9 +95,11 @@ export const useOverlayDialog = ({
       onClose,
       requestClose,
       isClosePending,
+      isTopmost: overlayStack.topmost,
+      returnFocus: overlayStack.returnFocus,
       ...interactions,
       ...data,
     }),
-    [open, onClose, requestClose, isClosePending, interactions, data],
+    [open, onClose, requestClose, isClosePending, overlayStack.topmost, overlayStack.returnFocus, interactions, data],
   );
 };

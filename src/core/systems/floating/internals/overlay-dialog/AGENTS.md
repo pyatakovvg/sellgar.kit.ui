@@ -89,3 +89,12 @@ Interaction AGENTS.
 - Для изменений public exports, props contract или сборки: `yarn build` в `library/kit`.
 - Storybook scenario не найден автоматически; перед поведенческой правкой найти parent scenario или добавить релевантный scenario.
 - Для визуальных изменений проверить размеры, disabled/active states, DOM order, keyboard/focus behavior и responsive layout, если они применимы к компоненту.
+
+## Стек модальных overlays
+
+- Drawer и Modal используют один внутренний document-scoped стек. Только последний открытый dialog управляет фокусом и обрабатывает Escape/outside press. При его закрытии активируется предыдущий dialog.
+- Нижние FloatingFocusManager получают disabled=true и returnFocus=false; очистку aria-hidden выполняет сама Floating UI. Код приложения и kit не снимает чужие DOM-атрибуты вручную.
+- Возврат фокуса использует официальный returnFocus ref. Trigger захватывается в render открывающегося OverlayDialog до commit/autofocus его children; ref стабилен в пределах одного открытия.
+- Реестр находится в overlay-stack, hook — hooks/use-overlay-stack.hook.ts. Записи и подписки очищаются при закрытии/unmount; Document изолирует разные документы. Публичные Drawer/Modal props не расширяются, framework layer attributes не используются.
+- Контракт FloatingFocusManager disabled/returnFocus сверяется с установленной @floating-ui/react 0.27.20. Текущая официальная документация: https://floating-ui.com/docs/FloatingFocusManager .
+- Проверка: source typecheck и ручной сценарий Drawer → подтверждение Modal: доступность кнопки по role, Tab, Escape закрывает только верхний слой, после закрытия фокус возвращается к управляющему элементу нижнего слоя.

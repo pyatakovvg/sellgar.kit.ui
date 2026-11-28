@@ -46,7 +46,12 @@ const Content: React.FC<IOverlayDialogContentProps> = ({ children, overlayClassN
   return (
     <FloatingPortal>
       <FloatingOverlay className={overlayClassName} lockScroll>
-        <FloatingFocusManager context={floatingContext} initialFocus={-1}>
+        <FloatingFocusManager
+          context={floatingContext}
+          initialFocus={-1}
+          disabled={!context.isTopmost}
+          returnFocus={context.isTopmost ? context.returnFocus : false}
+        >
           {children({
             ref,
             getFloatingProps: context.getFloatingProps,
