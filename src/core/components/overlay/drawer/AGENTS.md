@@ -52,6 +52,8 @@ Overlay interaction для боковой панели поверх страни
 
 ## Фактическое поведение
 
+- Ширина общей desktop-панели — `var(--numbers-580)`, одинаковая для всех потребителей. Размер через shell/props не выбирается. Правила мобильной ширины в media query сохраняются.
+
 - Имеет compound/static API через `Object.assign`; static members являются частью consumer contract.
 - Работает с refs; изменение DOM target или ref type может быть breaking change.
 - Имеет callback props; порядок вызовов и disabled guards являются частью поведения.
