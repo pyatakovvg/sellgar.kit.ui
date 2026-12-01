@@ -10,6 +10,12 @@
     outline-offset: calc(-1 * var(--numbers-2));
   }
 }
+.subrows {
+  align-content: start;
+}
+.constraints {
+  display: contents;
+}
 .interactive {
   cursor: pointer;
   &:hover {

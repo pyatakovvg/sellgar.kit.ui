@@ -2,6 +2,8 @@ import React from 'react';
 
 import type { TableCellRenderContext, TableColumnDefinition, TableExpandedRenderContext } from '../core/column';
 import type { TableProps } from './table-props';
+import type { TableSubrowsComponent } from './subrows/subrows-component';
+import type { TableSubrowsConfiguration } from './subrows/subrows-configuration';
 
 export interface TableData<T extends object> {
   readonly nodes: readonly T[];
@@ -70,6 +72,7 @@ export interface TableRootScope<T> {
   Column: React.FC<TableColumnProps<T>>;
   Empty: React.FC<React.PropsWithChildren>;
   Expand: React.FC<TableExpandProps<T>>;
+  Subrows: TableSubrowsComponent<T, T>;
 }
 
 export interface TableConfigurationInput<T extends object> extends TableProps<T> {
@@ -98,4 +101,5 @@ export interface TableRenderers<T> {
 export interface TableConfiguration<T extends object> extends TableProps<T> {
   readonly columns: readonly TableColumnDefinition[];
   readonly renderers: TableRenderers<T>;
+  readonly subrows?: TableSubrowsConfiguration<T>;
 }

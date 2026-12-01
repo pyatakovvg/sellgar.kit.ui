@@ -1,10 +1,25 @@
 import { numbers } from './numbers';
 
 import type { TableColumnGeometry, TableRowGeometry, TableSnapshot } from '../types';
+import type { SubrowLayout } from '../subrows/subrow-layout';
+import type { SubrowHeightConstraint } from '../subrows/subrow-height-constraint';
 
 const setStyle = (element: HTMLElement, property: string, value: string): void => {
   if (element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value);
 };
+
+const COLUMN_STYLES = [
+  'display',
+  'position',
+  'left',
+  'right',
+  'top',
+  'bottom',
+  'width',
+  'grid-column',
+  'grid-row',
+  'z-index',
+] as const;
 
 const setAttribute = (element: Element | null, name: string, value: string): void => {
   if (element && element.getAttribute(name) !== value) element.setAttribute(name, value);
@@ -39,6 +54,30 @@ export class TablePresentation {
     this.content = undefined;
   }
 
+  applySubrows(line: HTMLElement, layout: SubrowLayout, constraints: readonly SubrowHeightConstraint[]): void {
+    const host = line.querySelector<HTMLElement>(':scope > [data-table-subrow-constraints]');
+    if (!host) return;
+    this.subrowTracks(line, layout.lineCount);
+    const previous = new Map(
+      Array.from(host.children, (element) => [element.getAttribute('data-subrow-range'), element]),
+    );
+    for (const constraint of constraints) {
+      const key = `${constraint.rowStart}:${constraint.rowSpan}`;
+      const element = (previous.get(key) ?? line.ownerDocument.createElement('div')) as HTMLElement;
+      previous.delete(key);
+      element.setAttribute('data-subrow-range', key);
+      setStyle(element, 'grid-column', '1');
+      setStyle(element, 'grid-row', `${constraint.rowStart} / span ${constraint.rowSpan}`);
+      setStyle(element, 'width', numbers(0));
+      setStyle(element, 'min-width', numbers(0));
+      setStyle(element, 'height', numbers(constraint.height));
+      setStyle(element, 'visibility', 'hidden');
+      setStyle(element, 'pointer-events', 'none');
+      if (element.parentElement !== host) host.append(element);
+    }
+    previous.forEach((element) => element.remove());
+  }
+
   apply(
     root: HTMLElement,
     surface: HTMLElement,
@@ -46,7 +85,16 @@ export class TablePresentation {
     placement?: HeaderPlacement,
     geometry?: GeometryReader,
   ): boolean {
-    const own = (element: Element) => element.closest('[data-table="geometry"]') === root;
+    const owns = (element: Element) => element.closest('[data-table="geometry"]') === root;
+    const isMeasurement = (element: Element) => {
+      const measurement = element.closest('[data-table-measurement]');
+      return Boolean(measurement && owns(measurement));
+    };
+    for (const cell of root.querySelectorAll<HTMLElement>('[data-table-measurement][data-column-id]')) {
+      if (!owns(cell)) continue;
+      for (const property of COLUMN_STYLES) setStyle(cell, property, '');
+    }
+    const own = (element: Element) => owns(element) && !isMeasurement(element);
     const elements = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(own);
     const empty = state.rowCount === 0 && !state.error;
     const floating = Boolean(!empty && placement && state.headerFloating && !state.error);
@@ -98,9 +146,15 @@ export class TablePresentation {
       for (const element of elements('[data-table-line]')) {
         const row = rows.get(element.dataset.tableLine!) ?? geometry?.getRowGeometry(element.dataset.tableLine!);
         if (!row) continue;
-        setStyle(element, 'height', numbers(row.contentHeight));
+        if (element.dataset.tableSubrows) this.subrowTracks(element, Number(element.dataset.tableSubrows));
+        else {
+          setStyle(element, 'height', numbers(row.contentHeight));
+          setStyle(element, 'grid-template-rows', '');
+        }
         setStyle(element, 'grid-template-columns', grid!);
       }
+      for (const element of elements('[data-subrow-entry]'))
+        setStyle(element, 'grid-row', `${element.dataset.subrowStart} / span ${element.dataset.subrowSpan}`);
       for (const element of elements('[data-table-expanded]'))
         setStyle(
           element,
@@ -190,6 +244,12 @@ export class TablePresentation {
     return moved;
   }
 
+  private subrowTracks(line: HTMLElement, count: number): void {
+    const minimum = Number(line.dataset.subrowMinimum) || 0;
+    setStyle(line, 'height', '');
+    setStyle(line, 'grid-template-rows', `repeat(${count}, minmax(${numbers(minimum)}, auto))`);
+  }
+
   private column(element: HTMLElement, column: TableColumnGeometry, floating: boolean, count: number): void {
     element.dataset.columnRegion = column.region;
     if (element.getAttribute('role') === 'columnheader') element.dataset.resizeEdge = column.resizeEdge;
@@ -199,6 +259,8 @@ export class TablePresentation {
     const stack = order + (pinned ? count : 0);
     setStyle(element, 'z-index', element.getAttribute('role') === 'columnheader' ? String(stack) : '');
     setStyle(element, 'grid-column', pinned && floating ? '' : String(column.index + 1));
+    const line = element.dataset.subrowColumn ? element.closest<HTMLElement>('[data-table-line]') : undefined;
+    setStyle(element, 'grid-row', line?.dataset.tableSubrows ? `1 / span ${line.dataset.tableSubrows}` : '');
     setStyle(element, 'position', pinned ? (floating ? 'absolute' : 'sticky') : '');
     setStyle(
       element,

@@ -2,15 +2,21 @@ import React from 'react';
 
 import { validateTableColumns } from '../../core/validate-columns';
 import { Column } from '../column/column';
+import { Head } from '../head/head';
+import { Cell } from '../cell/cell';
+import { Actions } from '../actions/actions';
 import { Empty } from '../empty/empty';
 import { Expand } from '../expand/expand';
+import { Subrows } from '../subrows/subrows';
 import { compileColumn } from './compile-column';
+import { compileSubrows } from './compile-subrows';
 import { createSelectionColumn } from './selection-column';
 import { visitDeclarations } from './visit-declarations';
 
 import type { TableColumnDefinition } from '../../core/column';
 import type {
   TableColumnProps,
+  TableColumnScope,
   TableColumnRenderers,
   TableConfiguration,
   TableConfigurationInput,
@@ -18,6 +24,8 @@ import type {
   TableRenderers,
   TableRootScope,
 } from '../types';
+import type { TableSubrowsConfiguration } from '../subrows/subrows-configuration';
+import type { TableSubrowsProps } from '../subrows/subrows-props';
 
 export const compileTableConfiguration = <T extends object>(
   input: TableConfigurationInput<T>,
@@ -25,17 +33,29 @@ export const compileTableConfiguration = <T extends object>(
   const { children: declarations, ...props } = input;
   const columns: TableColumnDefinition[] = [];
   const columnRenderers = new Map<string, TableColumnRenderers<T>>();
-  const scope: TableRootScope<T> = { Column, Empty, Expand };
+  const scope: TableRootScope<T> = { Column, Empty, Expand, Subrows };
+  const columnScope: TableColumnScope<T> = { Head, Cell, Actions };
   let empty: TableRenderers<T>['empty'];
   let expanded: TableRenderers<T>['expanded'];
+  let subrows: TableSubrowsConfiguration<T> | undefined;
   const children = typeof declarations === 'function' ? declarations(scope) : declarations;
 
   visitDeclarations(children, (element, path) => {
     if (element.type === Column && React.isValidElement<TableColumnProps<T>>(element)) {
-      const result = compileColumn(element, columns.length, path);
+      const result = compileColumn(element, columns.length, path, columnScope);
 
       columns.push(result.column);
       columnRenderers.set(result.column.columnId, result.renderers);
+      return;
+    }
+
+    if (element.type === Subrows && React.isValidElement<TableSubrowsProps<T, object, object>>(element)) {
+      if (subrows) throw new Error('Table configuration contains duplicate Subrows declarations.');
+
+      const result = compileSubrows(element, columns.length, path);
+
+      columns.push(...result.columns);
+      subrows = result.configuration;
       return;
     }
 
@@ -53,7 +73,7 @@ export const compileTableConfiguration = <T extends object>(
       return;
     }
 
-    throw new Error('Table configuration accepts only Column, Empty and Expand declarations.');
+    throw new Error('Table configuration accepts only Column, Empty, Expand and Subrows declarations.');
   });
 
   validateTableColumns(columns);
@@ -63,5 +83,6 @@ export const compileTableConfiguration = <T extends object>(
     ...props,
     columns,
     renderers: { columns: columnRenderers, empty, expanded },
+    ...(subrows ? { subrows } : {}),
   };
 };

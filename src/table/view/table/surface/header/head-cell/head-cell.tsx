@@ -1,7 +1,7 @@
 import React from 'react';
 import cn from 'classnames';
 
-import { useTableEnvironment } from '../../../context/table-context';
+import { TableMeasurementContext, useTableEnvironment } from '../../../context/table-context';
 import { isInteractiveTarget } from '../../../interaction/interactive-target';
 import { HeadCellContext } from './context/head-cell-context';
 import { HeaderActions } from './header-actions';
@@ -14,10 +14,12 @@ import type { TableColumnGeometry } from '../../../../../runtime/types';
 
 interface IProps {
   column: TableColumnGeometry;
+  measurement?: boolean;
 }
 
 export const HeadCell: React.FC<IProps> = (props) => {
   const environment = useTableEnvironment();
+  const inheritedMeasurement = React.useContext(TableMeasurementContext);
   const element = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(
     () =>
@@ -63,31 +65,36 @@ export const HeadCell: React.FC<IProps> = (props) => {
 
   return (
     <HeadCellContext.Provider value={props.column}>
-      <div
-        ref={element}
-        className={wrapperClassName}
-        role="columnheader"
-        tabIndex={sortable ? 0 : undefined}
-        aria-sort={
-          sortable ? (direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none') : undefined
-        }
-        onClick={sortable ? handleClick : undefined}
-        onKeyDown={sortable ? handleKeyDown : undefined}
-        aria-colindex={props.column.index + 1}
-        data-column-id={props.column.id}
-        data-column-region={props.column.region}
-        data-resize-edge={props.column.resizeEdge}
-        data-table-compensator={props.column.compensator || undefined}
-      >
-        {controlsAtStart && controls}
-        <div className={s.label}>{environment.renderHeader(props.column.id)}</div>
-        {!controlsAtStart && controls}
-        {props.column.resizable && (
-          <div className={s.resize} data-table-header-control="true">
-            <ResizeHandle />
-          </div>
-        )}
-      </div>
+      <TableMeasurementContext.Provider value={inheritedMeasurement || props.measurement === true}>
+        <div
+          ref={element}
+          className={wrapperClassName}
+          role="columnheader"
+          data-table-measurement={props.measurement || undefined}
+          aria-hidden={props.measurement || undefined}
+          inert={props.measurement || undefined}
+          tabIndex={!props.measurement && sortable ? 0 : undefined}
+          aria-sort={
+            sortable ? (direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none') : undefined
+          }
+          onClick={sortable ? handleClick : undefined}
+          onKeyDown={sortable ? handleKeyDown : undefined}
+          aria-colindex={props.column.index + 1}
+          data-column-id={props.column.id}
+          data-column-region={props.column.region}
+          data-resize-edge={props.column.resizeEdge}
+          data-table-compensator={props.column.compensator || undefined}
+        >
+          {controlsAtStart && controls}
+          <div className={s.label}>{environment.renderHeader(props.column.id)}</div>
+          {!controlsAtStart && controls}
+          {!props.measurement && props.column.resizable && (
+            <div className={s.resize} data-table-header-control="true">
+              <ResizeHandle />
+            </div>
+          )}
+        </div>
+      </TableMeasurementContext.Provider>
     </HeadCellContext.Provider>
   );
 };

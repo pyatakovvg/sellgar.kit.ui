@@ -1,51 +1,50 @@
 import React from 'react';
 
-import { Actions } from '../actions/actions';
-import { Cell } from '../cell/cell';
-import { Head } from '../head/head';
 import { compileActions } from './compile-actions';
 import { resolveColumnSize } from './resolve-column-size';
 import { visitDeclarations } from './visit-declarations';
 
 import type { TableColumnDefinition } from '../../core/column';
-import type {
-  TableActionsProps,
-  TableCellProps,
-  TableColumnProps,
-  TableColumnRenderers,
-  TableColumnScope,
-  TableHeadProps,
-} from '../types';
+import type { TableActionsProps, TableActionRenderer, TableHeadProps } from '../types';
+import type { TableColumnCompilationScope } from './column-compilation-scope';
+import type { TableColumnDeclarationProps } from './column-declaration-props';
 
-export const compileColumn = <T>(
-  element: React.ReactElement<TableColumnProps<T>>,
+export const compileColumn = <TCellScope>(
+  element: React.ReactElement<TableColumnDeclarationProps<TCellScope>>,
   sourceIndex: number,
   declarationPath: string,
-): { column: TableColumnDefinition; renderers: TableColumnRenderers<T> } => {
+  scope: TableColumnCompilationScope<TCellScope>,
+  columnId = element.key === null ? `column:${declarationPath}` : `key:${element.key}`,
+): {
+  column: TableColumnDefinition;
+  renderers: {
+    readonly header: React.ReactNode;
+    readonly actions: readonly TableActionRenderer[];
+    cell(context: TCellScope): React.ReactNode;
+  };
+} => {
   const props = element.props;
-  const columnId = element.key === null ? `column:${declarationPath}` : `key:${element.key}`;
-  const scope: TableColumnScope<T> = { Head, Cell, Actions };
-  const children = typeof props.children === 'function' ? props.children(scope) : props.children;
+  const children = typeof props.children === 'function' ? props.children({ ...scope }) : props.children;
   let head: React.ReactElement<TableHeadProps> | undefined;
-  let cell: React.ReactElement<TableCellProps<T>> | undefined;
+  let cell: React.ReactElement<React.ComponentProps<typeof scope.Cell>> | undefined;
   let actions: React.ReactElement<TableActionsProps> | undefined;
 
   visitDeclarations(children, (child) => {
-    if (child.type === Head && React.isValidElement<TableHeadProps>(child)) {
+    if (child.type === scope.Head && React.isValidElement<TableHeadProps>(child)) {
       if (head) throw new Error(`Table column "${columnId}" contains duplicate Head declarations.`);
 
       head = child;
       return;
     }
 
-    if (child.type === Cell && React.isValidElement<TableCellProps<T>>(child)) {
+    if (child.type === scope.Cell && React.isValidElement<React.ComponentProps<typeof scope.Cell>>(child)) {
       if (cell) throw new Error(`Table column "${columnId}" contains duplicate Cell declarations.`);
 
       cell = child;
       return;
     }
 
-    if (child.type === Actions && React.isValidElement<TableActionsProps>(child)) {
+    if (child.type === scope.Actions && React.isValidElement<TableActionsProps>(child)) {
       if (actions) throw new Error(`Table column "${columnId}" contains duplicate Actions declarations.`);
 
       actions = child;

@@ -1,0 +1,24 @@
+.wrapper {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: var(--numbers-1);
+    background: var(--border-base-divider);
+    pointer-events: none;
+  }
+}
+.content {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--numbers-8) var(--numbers-12);
+  overflow: hidden;
+  height: 100%;
+}

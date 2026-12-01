@@ -1,4 +1,9 @@
+@use '../../../../../styles/column-divider';
+@use '../../../../../styles/measurement';
+
 .wrapper {
+  @include column-divider.vertical;
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -46,6 +51,17 @@
   max-width: 100%;
   padding: 0 var(--numbers-12);
 }
+.wrapper.subrows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  align-items: stretch;
+  justify-content: stretch;
+
+  &.separated {
+    border-top-color: var(--border-base-neutral);
+  }
+}
 .separated {
   border-top: var(--numbers-1) solid var(--border-base-divider);
 
@@ -62,4 +78,19 @@
     align-items: flex-end;
     text-align: right;
   }
+}
+
+.wrapper[data-table-measurement] {
+  @include measurement.isolated-cell;
+}
+
+.wrapper[data-table-measurement] > .content {
+  width: max-content;
+  max-width: none;
+}
+
+.wrapper.subrows[data-table-measurement] {
+  display: block;
+  grid-template-rows: none;
+  grid-row: auto;
 }

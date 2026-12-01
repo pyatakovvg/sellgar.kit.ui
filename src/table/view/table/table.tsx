@@ -6,12 +6,14 @@ import { Head } from '../../configurator/head/head';
 import { Cell } from '../../configurator/cell/cell';
 import { Empty } from '../../configurator/empty/empty';
 import { Expand } from '../../configurator/expand/expand';
+import { Subrows } from '../../configurator/subrows/subrows';
 import { createGeometryColumns } from '../../core/layout/create-columns';
 import { TableBrowser } from '../../runtime/browser/table-browser';
 import { ColumnSort } from '../../runtime/columns/column-sort';
 import { SelectionRuntime } from '../../runtime/selection';
 import { TABLE_SELECTION_COLUMN_ID } from '../../core/column';
 import { RowIdentities } from '../../runtime/row-identities';
+import { SubrowLayouts } from '../../runtime/subrows/subrow-layouts';
 import { TableRuntime } from '../../runtime/table-runtime';
 import { ExpandedTableContext, TableContext } from './context/table-context';
 import { CellContext } from './context/cell-context';
@@ -24,6 +26,7 @@ import { isInteractiveTarget } from './interaction/interactive-target';
 import type { TableConfigurationInput } from '../../configurator/types';
 import type { TableRuntimeOptions } from '../../runtime/types';
 import type { TableEnvironment } from './context/table-context';
+import type { SubrowLayout } from '../../runtime/subrows/subrow-layout';
 
 interface IProps<T extends object> extends TableConfigurationInput<T> {}
 
@@ -39,12 +42,22 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
   const onSelect = React.useRef(props.select?.onSelect);
   const sortSnapshot = React.useSyncExternalStore(sort.subscribe, sort.getSnapshot, sort.getSnapshot);
   const [identities] = React.useState(() => new RowIdentities());
+  const [subrowLayouts] = React.useState(() => new SubrowLayouts());
   const headerId = React.useId();
   const previousRows = React.useRef(new Map<string, T>());
   const configuration = React.useMemo(() => compileTableConfiguration(props), [props]);
   const tree = configuration.tree;
   const records = identities.identify(configuration.data.nodes, tree?.isUse ? tree.accessor : undefined);
   const recordsById = new Map(records.map((record) => [record.id, record]));
+  const preparedSubrows = new Map<string, SubrowLayout>();
+  if (configuration.subrows) {
+    subrowLayouts.configure(
+      configuration.subrows.schema,
+      configuration.columns
+        .filter((column) => !configuration.subrows!.renderers.has(column.columnId))
+        .map((column) => column.columnId),
+    );
+  }
 
   React.useLayoutEffect(() => {
     onSelect.current = configuration.select?.onSelect;
@@ -102,6 +115,7 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
       virtual: typeof virtual === 'object' ? virtual.enabled !== false : virtual !== false,
       sticky: configuration.layout?.stickyHeader !== false,
       expansion: Boolean(configuration.renderers.expanded),
+      subrows: Boolean(configuration.subrows),
       pinning: configuration.layout?.pinning,
       tree: configuration.tree?.isUse
         ? {
@@ -120,6 +134,9 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
       changed,
       options,
     );
+    const retainedRows = new Set(records.map((record) => record.id));
+    subrowLayouts.retain(retainedRows);
+    browser.retainSubrows(configuration.subrows ? retainedRows : new Set());
     browser.correctScroll(correction);
   }, [configuration, records, runtime, browser]);
 
@@ -140,6 +157,18 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
       size: configuration.size ?? 'md',
       tableStyle: configuration.style ?? 'primary',
       surface: configuration.surface ?? 'standalone',
+      minimumRowHeight: ROW_ESTIMATE[configuration.size ?? 'md'],
+      subrows: configuration.subrows
+        ? (rowId) => {
+            const prepared = preparedSubrows.get(rowId);
+            if (prepared) return prepared;
+            const record = recordsById.get(rowId);
+            if (!record) return undefined;
+            const layout = subrowLayouts.prepare(rowId, record.data);
+            preparedSubrows.set(rowId, layout);
+            return layout;
+          }
+        : undefined,
       align: (columnId) => configuration.columns.find((column) => column.columnId === columnId)?.align,
       interactive: Boolean(configuration.row?.handlers),
       primaryAction: Boolean(configuration.row?.handlers?.click),
@@ -161,9 +190,11 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
         columnId === TABLE_SELECTION_COLUMN_ID ? (
           <SelectionCheckbox />
         ) : (
-          configuration.renderers.columns.get(columnId)?.header
+          (configuration.renderers.columns.get(columnId) ?? configuration.subrows?.renderers.get(columnId))?.header
         ),
-      headerActions: (columnId) => configuration.renderers.columns.get(columnId)?.actions ?? [],
+      headerActions: (columnId) =>
+        (configuration.renderers.columns.get(columnId) ?? configuration.subrows?.renderers.get(columnId))?.actions ??
+        [],
       renderEmpty: () => configuration.renderers.empty?.() ?? 'Нет данных',
       renderExpanded: (rowId) => {
         const record = recordsById.get(rowId);
@@ -207,6 +238,47 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
           </CellContext.Provider>
         );
       },
+      renderSubrow: (row, column, entry, ExpandTrigger, TreeTrigger) => {
+        if (column.id === TABLE_SELECTION_COLUMN_ID) return <SelectionCheckbox rowId={row.id} />;
+        const record = recordsById.get(row.id);
+        if (!record) return null;
+        const root = {
+          row: record.data,
+          node: record.node,
+          nodeId: row.id,
+          rowIndex: record.index,
+          rowSelected: selection.getRowStatus(row.id).selected,
+          columnId: column.id,
+          columnIndex: column.index,
+          cellId: JSON.stringify([row.id, column.id]),
+          lineId: row.id,
+          ExpandTrigger,
+          TreeTrigger,
+        };
+        const renderer = configuration.subrows?.renderers.get(column.id);
+        const content = renderer
+          ? renderer.cell({
+              item: entry.item,
+              itemIndex: entry.itemIndex,
+              root,
+              sourceId: entry.sourceId,
+              cellId: entry.cellId,
+            })
+          : configuration.renderers.columns.get(column.id)?.cell(root);
+        return (
+          <CellContext.Provider
+            value={{
+              id: row.id,
+              data: record.data,
+              deps: record.node.depth,
+              expanded: row.expanded,
+              onToggle: () => browser.toggleExpanded(row.id),
+            }}
+          >
+            {content}
+          </CellContext.Provider>
+        );
+      },
       rowEvent: (rowId, trigger, event) => {
         const record = recordsById.get(rowId);
         if (!record) return;
@@ -229,7 +301,19 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
         });
       },
     }),
-    [runtime, browser, selection, sort, sortSnapshot, parentBrowser, headerId, configuration, recordsById],
+    [
+      runtime,
+      browser,
+      selection,
+      sort,
+      sortSnapshot,
+      parentBrowser,
+      headerId,
+      configuration,
+      recordsById,
+      subrowLayouts,
+      preparedSubrows,
+    ],
   );
 
   return (
@@ -247,6 +331,7 @@ export const Table = Object.assign(TableComponent, {
   Cell,
   Empty,
   Expand,
+  Subrows,
   ExpandTrigger,
   ControllerProvider: TableControllerProvider,
 });

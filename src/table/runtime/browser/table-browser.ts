@@ -5,9 +5,12 @@ import { LastRowObserver } from './last-row-observer';
 import { observePosition } from './position-observer';
 import { TablePresentation } from './table-presentation';
 import { ContentWidths } from './content-widths';
+import { SubrowMeasurements } from './subrow-measurements';
 
 import type { TableColumnGeometry, TableMeasurement } from '../types';
 import type { HeaderPlacement } from './table-presentation';
+import type { SubrowLayout } from '../subrows/subrow-layout';
+import type { SubrowEntry } from '../subrows/subrow-entry';
 
 const ANCHOR_LEASES = new WeakMap<HTMLElement, { count: number; previous: string }>();
 
@@ -84,9 +87,21 @@ export class TableBrowser {
   private headerPlacement?: HeaderPlacement;
   private presenting = false;
   private frame = 0;
-  private readonly contentWidths = new ContentWidths(() => this.schedule());
+  private readonly contentWidths = new ContentWidths(
+    () => this.schedule(),
+    (ids) => this.runtime.invalidateContentWidths(ids),
+  );
 
-  constructor(private readonly runtime: TableRuntime) {}
+  private readonly subrows: SubrowMeasurements;
+
+  constructor(private readonly runtime: TableRuntime) {
+    this.subrows = new SubrowMeasurements(
+      runtime,
+      () => this.schedule(),
+      () => this.scaleY,
+      (line, layout, constraints) => this.presentation.applySubrows(line, layout, constraints),
+    );
+  }
 
   attach(
     root: HTMLElement,
@@ -156,6 +171,7 @@ export class TableBrowser {
     root.addEventListener('focusin', focus);
     window.addEventListener('scroll', refresh, true);
     window.addEventListener('resize', refresh);
+    this.subrows.resume();
     this.refresh();
     return () => {
       this.endResize(true);
@@ -179,6 +195,7 @@ export class TableBrowser {
       if (this.frame) cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.pending.clear();
+      this.subrows.pause();
       fixedProbe.remove();
       this.fixedProbe = undefined;
       this.root = undefined;
@@ -193,6 +210,30 @@ export class TableBrowser {
 
   clearLastRow(): void {
     this.lastRowObserver.clear();
+  }
+
+  retainSubrows(rootIds: ReadonlySet<string>): void {
+    this.subrows.retain(rootIds);
+  }
+
+  observeSubrowLine(element: HTMLElement, layout: SubrowLayout): () => void {
+    return this.subrows.observeLine(element, layout);
+  }
+
+  observeSubrowEntry(
+    element: HTMLElement,
+    rootId: string,
+    column: TableColumnGeometry,
+    entry: SubrowEntry,
+    widthOnly = false,
+  ): () => void {
+    const releaseWidth = column.measureContent ? this.contentWidths.observe(element, column.id, rootId) : undefined;
+    if (widthOnly) return () => releaseWidth?.();
+    const releaseHeight = this.subrows.observeEntry(element, rootId, entry);
+    return () => {
+      releaseWidth?.();
+      releaseHeight();
+    };
   }
 
   observeLastRow(
@@ -419,8 +460,15 @@ export class TableBrowser {
     this.resetColumnWidth(handle.getAttribute('data-resize-column')!);
   }
 
-  observeCell(element: HTMLElement, rowId: string, columnId: string, measureContent = false): () => void {
-    const releaseContent = measureContent ? this.contentWidths.observe(element, columnId) : undefined;
+  observeCell(
+    element: HTMLElement,
+    rowId: string,
+    columnId: string,
+    measureContent = false,
+    widthOnly = false,
+  ): () => void {
+    const releaseContent = measureContent ? this.contentWidths.observe(element, columnId, rowId) : undefined;
+    if (widthOnly) return () => releaseContent?.();
     const releaseHeight = this.observeMeasurement(element, JSON.stringify([rowId, columnId]), () => {
       const parent = element.parentElement;
       const style = parent ? getComputedStyle(parent) : undefined;
@@ -440,7 +488,7 @@ export class TableBrowser {
   }
 
   observeHeaderContent(element: HTMLElement, columnId: string): () => void {
-    return this.contentWidths.observe(element, columnId);
+    return this.contentWidths.observe(element, columnId, undefined, false);
   }
 
   observeExpanded(element: HTMLElement, rowId: string): () => void {
@@ -699,20 +747,20 @@ export class TableBrowser {
     this.frame = 0;
     this.refresh();
     if (this.header) this.runtime.setHeaderHeight(this.header.getBoundingClientRect().height / this.scaleY);
-    const state = this.runtime.getSnapshot();
+    let state = this.runtime.getSnapshot();
     if (!state.dragging) {
-      const widths = this.contentWidths.measure(
-        state.contentEpoch,
-        this.scale,
-        new Set(state.columns.filter((column) => column.measureContent).map((column) => column.id)),
-      );
+      let widths = this.contentWidths.measure(state.contentEpoch, this.scale, this.runtime.contentColumnIds());
+      if (state.contentEpoch !== this.runtime.getSnapshot().contentEpoch) {
+        state = this.runtime.getSnapshot();
+        widths = this.contentWidths.measure(state.contentEpoch, this.scale, this.runtime.contentColumnIds());
+      }
       if (widths.length) this.runtime.commitContentWidths(widths, state.contentEpoch);
     }
     if (this.measurementVersion !== this.runtime.getSnapshot().version) {
       this.measurementVersion = this.runtime.getSnapshot().version;
       this.measurementReaders.forEach((measure) => measure());
     }
-    const entries = [...this.pending.values()];
+    const entries = [...this.pending.values(), ...this.subrows.flush()];
     this.pending.clear();
     const correction = this.runtime.commitMeasurements(entries);
     this.correctScroll(correction);

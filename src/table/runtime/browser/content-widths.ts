@@ -3,11 +3,15 @@ export class ContentWidths {
   private root?: HTMLElement;
   private probe?: HTMLDivElement;
   private resizeObserver?: ResizeObserver;
-  private readonly sources = new Map<HTMLElement, string>();
+  private readonly sources = new Map<HTMLElement, { columnId: string; rowId?: string }>();
   private readonly dirty = new Set<HTMLElement>();
+  private readonly lastWidths = new WeakMap<HTMLElement, { columnId: string; rowId?: string; width: number }>();
   private epoch = -1;
 
-  constructor(private readonly schedule: () => void) {}
+  constructor(
+    private readonly schedule: () => void,
+    private readonly invalidateColumns?: (ids: readonly string[]) => void,
+  ) {}
 
   attach(root: HTMLElement): () => void {
     this.root = root;
@@ -73,28 +77,51 @@ export class ContentWidths {
     };
   }
 
-  observe(element: HTMLElement, columnId: string): () => void {
-    this.sources.set(element, columnId);
+  observe(element: HTMLElement, columnId: string, rowId?: string, watchRootAttributes = true): () => void {
+    this.sources.set(element, { columnId, rowId });
     this.dirty.add(element);
     this.resizeObserver?.observe(element);
+    const attributes = new MutationObserver((entries) => {
+      if (
+        !entries.some(
+          (entry) =>
+            (watchRootAttributes || entry.target !== element) &&
+            entry.target instanceof Element &&
+            entry.target.closest('[data-table="geometry"]') === this.root,
+        )
+      )
+        return;
+      this.dirty.add(element);
+      this.schedule();
+    });
+    attributes.observe(element, {
+      subtree: true,
+      attributes: true,
+    });
     this.schedule();
     return () => {
+      attributes.disconnect();
       this.resizeObserver?.unobserve(element);
       this.sources.delete(element);
       this.dirty.delete(element);
     };
   }
 
-  measure(epoch: number, scale: number, columns: ReadonlySet<string>): { columnId: string; width: number }[] {
+  measure(
+    epoch: number,
+    scale: number,
+    columns: ReadonlySet<string>,
+  ): { columnId: string; width: number; rowId?: string }[] {
     const probe = this.probe;
     if (!probe || !this.root) return [];
     if (this.epoch !== epoch) {
       this.epoch = epoch;
       this.sources.forEach((_, element) => this.dirty.add(element));
     }
-    const clones: { element: HTMLElement; columnId: string }[] = [];
+    const clones: { element: HTMLElement; source: HTMLElement; columnId: string; rowId?: string }[] = [];
     for (const source of this.dirty) {
-      const columnId = this.sources.get(source);
+      const metadata = this.sources.get(source);
+      const columnId = metadata?.columnId;
       if (
         !columnId ||
         !columns.has(columnId) ||
@@ -103,6 +130,7 @@ export class ContentWidths {
       )
         continue;
       const element = source.cloneNode(true) as HTMLElement;
+      element.removeAttribute('data-table-measurement');
       element.querySelectorAll('[data-resize-column]').forEach((control) => control.parentElement?.remove());
       for (const node of [element, ...element.querySelectorAll('*')]) {
         node.removeAttribute('id');
@@ -110,6 +138,15 @@ export class ContentWidths {
         node.removeAttribute('autofocus');
       }
       const style = getComputedStyle(source);
+      // Cell content loses its row/role ancestry in the clone probe. Preserve its
+      // actual insets; the outer measurement Header uses service padding:0,
+      // so its clone intentionally restores the normal Header CSS instead.
+      if (!source.hasAttribute('data-table-measurement')) {
+        element.style.paddingTop = style.paddingTop;
+        element.style.paddingRight = style.paddingRight;
+        element.style.paddingBottom = style.paddingBottom;
+        element.style.paddingLeft = style.paddingLeft;
+      }
       Object.assign(element.style, {
         position: 'static',
         transform: 'none',
@@ -125,16 +162,25 @@ export class ContentWidths {
         textTransform: style.textTransform,
       });
       probe.append(element);
-      clones.push({ element, columnId });
+      clones.push({ element, source, columnId, rowId: metadata?.rowId });
     }
     this.dirty.clear();
+    const invalidated = new Set<string>();
+    let result: { columnId: string; width: number; rowId?: string }[];
     try {
-      return clones.map(({ element, columnId }) => ({
-        columnId,
-        width: element.getBoundingClientRect().width / scale,
-      }));
+      result = clones.map(({ element, source, columnId, rowId }) => {
+        const width = element.getBoundingClientRect().width / scale;
+        const cached = this.lastWidths.get(source);
+        const previous = cached?.columnId === columnId && cached.rowId === rowId ? cached.width : undefined;
+        if (previous !== undefined && Math.abs(previous - width) > 1e-7) invalidated.add(columnId);
+        this.lastWidths.set(source, { columnId, rowId, width });
+        return { columnId, rowId, width };
+      });
     } finally {
       probe.replaceChildren();
     }
+    // Publishing while clones exist would let the presentation adapter style them.
+    if (invalidated.size) this.invalidateColumns?.([...invalidated]);
+    return result;
   }
 }

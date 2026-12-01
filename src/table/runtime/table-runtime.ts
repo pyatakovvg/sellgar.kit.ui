@@ -46,6 +46,8 @@ export class TableRuntime {
   private emptyHeight = 0;
   private version = 0;
   private geometryRevision = 0;
+  private measurementSample = '';
+  private measurementPass = 0;
   private readonly expanded = new Set<string>();
   private snapshot: TableSnapshot = {
     columns: [],
@@ -89,6 +91,17 @@ export class TableRuntime {
     return this.columnRuntime.getColumnGeometry(columnId);
   }
 
+  invalidateContentWidths(ids?: readonly string[]): void {
+    if (ids) {
+      if (!this.columnRuntime.invalidateContentWidths(ids)) return;
+    } else this.columnRuntime.resetContentWidths();
+    this.publish();
+  }
+
+  contentColumnIds(): ReadonlySet<string> {
+    return this.columnRuntime.contentColumnIds();
+  }
+
   configure(
     columns: GeometryColumn[],
     rowIds: readonly string[],
@@ -108,14 +121,18 @@ export class TableRuntime {
       );
     }
     const rowAnchor = this.captureRowAnchor();
+    const lineModeChanged = Boolean(options.subrows) !== Boolean(this.options.subrows);
     const metricsChanged =
-      options.rowHeight !== this.options.rowHeight || options.minRowHeight !== this.options.minRowHeight;
+      lineModeChanged ||
+      options.rowHeight !== this.options.rowHeight ||
+      options.minRowHeight !== this.options.minRowHeight;
     const oldHeights = metricsChanged ? new Map<string, number>() : this.contentHeights();
     const contentChanged =
       changedRows.length > 0 ||
       rowIds.length !== this.allRowIds.length ||
       rowIds.some((id, index) => id !== this.allRowIds[index]);
     this.options = options;
+    if (lineModeChanged) this.measurements.invalidate();
     this.allRowIds = rowIds;
     if (rowIds.length) this.emptyHeight = 0;
     this.treeBranches = new Set(options.tree?.nodes.filter((node) => node.hasChildren).map((node) => node.nodeId));
@@ -129,7 +146,7 @@ export class TableRuntime {
       this.measurements.invalidate(changedRows);
     }
     this.columnRuntime.configure(columns, options);
-    if (contentChanged) this.columnRuntime.resetContentWidths();
+    if (contentChanged) this.columnRuntime.resetContentWidths(true);
     const correction = this.restoreRowAnchor(rowAnchor);
     this.publish();
     return correction;
@@ -153,7 +170,7 @@ export class TableRuntime {
     this.publish();
   }
 
-  commitContentWidths(entries: readonly { columnId: string; width: number }[], epoch: number): void {
+  commitContentWidths(entries: readonly { columnId: string; width: number; rowId?: string }[], epoch: number): void {
     this.columnRuntime.commitContentWidths(entries, epoch);
     this.publish();
   }
@@ -237,7 +254,9 @@ export class TableRuntime {
         (id) =>
           Math.max(
             this.options.minRowHeight,
-            oldHeights.get(id) ?? this.measurements.height(id, this.options.minRowHeight) ?? this.options.rowHeight,
+            oldHeights.get(id) ??
+              this.measurements.height(id, this.options.minRowHeight, this.options.subrows) ??
+              this.options.rowHeight,
           ) + (this.expanded.has(id) ? this.measurements.expandedHeight(id) : 0),
       ),
     );
@@ -273,11 +292,15 @@ export class TableRuntime {
         if (index === undefined || !Number.isFinite(entry.height) || entry.height < 0) continue;
         const expandedHeight = this.expanded.has(entry.rowId) ? this.measurements.expandedHeight(entry.rowId) : 0;
         let height: number;
-        if ('kind' in entry) {
+        if ('kind' in entry && entry.kind === 'line') {
+          if (!this.options.subrows) continue;
+          height = this.measurements.measureLine(entry.rowId, entry.height, this.options.minRowHeight) + expandedHeight;
+        } else if ('kind' in entry) {
           if (!this.expanded.has(entry.rowId)) continue;
           height = this.rowAxis.sizes[index] - expandedHeight + entry.height;
           this.measurements.measureExpanded(entry.rowId, entry.height);
         } else {
+          if (this.options.subrows) continue;
           height =
             this.measurements.measure(entry.rowId, entry.columnId, entry.height, this.options.minRowHeight) +
             expandedHeight;
@@ -366,14 +389,28 @@ export class TableRuntime {
           this.options.overscan,
         )
       : this.rowIds.map((_, index) => index);
-    const expandedRows = [...this.expanded].flatMap((id) => {
+    const visibleRowIndices = new Set(visibleRows);
+    const rows = visibleRows.map((index) => this.rowGeometry(index));
+    for (const id of this.expanded) {
       const index = this.rowIndex.get(id);
-      return index === undefined ? [] : [index];
-    });
-    const rows = [...new Set([...visibleRows, ...expandedRows])].sort((a, b) => a - b);
+      if (index !== undefined && !visibleRowIndices.has(index)) rows.push(this.rowGeometry(index));
+    }
+    rows.sort((first, second) => first.index - second.index);
+    const columns = this.columnRuntime.visibleColumns();
+    const normal = new Set(columns.map((column) => column.id));
+    const measurementRowIds = visibleRows.map((index) => this.rowIds[index]);
+    const measurementSample = JSON.stringify([this.columnRuntime.contentEpoch, measurementRowIds]);
+    if (measurementSample !== this.measurementSample) {
+      this.measurementSample = measurementSample;
+      this.measurementPass++;
+    }
+    const measurementColumns = this.columnRuntime.measurementColumns(measurementRowIds, normal);
     this.snapshot = {
-      columns: this.columnRuntime.visibleColumns(),
-      rows: rows.map((index) => this.rowGeometry(index)),
+      columns,
+      measurementColumns,
+      measurementRowIds: measurementColumns.length ? measurementRowIds : undefined,
+      measurementPass: this.measurementPass,
+      rows,
       widths: this.columnRuntime.widths,
       rowCount: this.rowIds.length,
       columnCount: this.columnRuntime.count,

@@ -3,7 +3,7 @@ import cn from 'classnames';
 
 import { Scrollbar } from '../../../../core/components/layout/scrollbar';
 
-import { useTableEnvironment, useTableSnapshot } from '../context/table-context';
+import { TableMeasurementContext, useTableEnvironment, useTableSnapshot } from '../context/table-context';
 import { Body } from './body';
 import { Header } from './header';
 import { Empty } from './empty';
@@ -17,6 +17,7 @@ interface SurfaceStyle extends React.CSSProperties {
 
 export const Surface: React.FC = () => {
   const environment = useTableEnvironment();
+  const measurement = React.useContext(TableMeasurementContext);
   const state = useTableSnapshot();
   const empty = state.rowCount === 0 && !state.error;
   const root = React.useRef<HTMLDivElement>(null);
@@ -48,9 +49,9 @@ export const Surface: React.FC = () => {
   }, [environment.browser, environment.parentBrowser, environment.scroll, environment.stickyTop]);
 
   React.useLayoutEffect(() => {
-    if (!root.current || !environment.parentBrowser) return;
+    if (measurement || !root.current || !environment.parentBrowser) return;
     return environment.parentBrowser.observeNested(environment.headerId, root.current, environment.runtime);
-  }, [environment.parentBrowser, environment.headerId, environment.runtime]);
+  }, [environment.parentBrowser, environment.headerId, environment.runtime, measurement]);
 
   React.useLayoutEffect(() => environment.browser.present());
 

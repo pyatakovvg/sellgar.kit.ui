@@ -494,3 +494,130 @@ React. После React commit `browser.present()` инвалидирует эт
 `aria-busy` и `aria-valuetext` сообщают состояние без выдачи процентов за сетевой
 прогресс. Первоначальный preload/fallback до mount Table остаётся ответственностью
 приложения.
+
+## Подстроки одной записи
+
+`Subrows` показывает дочерние коллекции в общей сетке колонок. Например, название
+товара занимает высоту всех его вариантов, а количество и цена выравниваются
+с каждым вариантом. Вложенная Table и дополнительный хедер для этого не нужны.
+
+```tsx
+import { Table } from '@sellgar/kit/table';
+
+<Table data={{ nodes: products }} size="sm">
+  {({ Column, Subrows }) => (
+    <>
+      <Column key="product" width={240} resizable>
+        {({ Head, Cell }) => (
+          <>
+            <Head label="Товар" />
+            <Cell render={({ row }) => row.name} />
+          </>
+        )}
+      </Column>
+      <Subrows accessor={(product) => product.variants} label={(variant) => variant.name}>
+        {({ Column }) => (
+          <>
+            <Column key="variant" width={180} resizable>
+              {({ Head, Cell }) => (
+                <>
+                  <Head label="Вариант" />
+                  <Cell render={({ item }) => item.name} />
+                </>
+              )}
+            </Column>
+            <Column key="quantity" width={100} align="right">
+              {({ Head, Cell }) => (
+                <>
+                  <Head label="Количество" />
+                  <Cell render={({ item, root }) => (root.row.enabled ? item.quantity : '—')} />
+                </>
+              )}
+            </Column>
+          </>
+        )}
+      </Subrows>
+    </>
+  )}
+</Table>;
+```
+
+Внутри `Subrows` доступны `Column` и следующий `Subrows`. Его accessor получает
+элемент предыдущей коллекции: например, `variant => variant.records`.
+На каждом уровне разрешена одна дочерняя коллекция. Независимые соседние
+коллекции не объединяются произвольным zip или декартовым произведением.
+Accessor возвращает массив объектов, `null` либо `undefined`. Пустая коллекция
+оставляет место для родительской записи; искусственные дочерние объекты не создаются.
+
+`Cell.render` дочерней колонки получает `item`, `itemIndex`, `root`, `sourceId`
+и `cellId`. `root` — прежний `TableCellRenderScope` исходной строки, включая
+TreeTrigger, ExpandTrigger и rowSelected. Root renderer и CellContext сохраняют
+исходный контракт. Внутренние sourceId/cellId назначает Table; business id/uuid
+для группировки не нужен. При перестановке деклараций используйте React key.
+
+Необязательный `label` задаёт текстовую подпись внутренней группы для скринридера.
+Она наследуется следующими уровнями и не ссылается на DOM соседней виртуальной
+колонки. Если подпись не задана, renderer сам должен объяснять принадлежность
+значения. Для inline callbacks указывайте `accessor` перед `label`, чтобы TypeScript
+вывел тип дочернего элемента; заранее типизированный accessor не зависит от порядка.
+
+Каждая исходная запись остаётся одной логической Row: выбор, row events,
+tree, Expand и lastRowTrigger работают с исходной записью. Подстроки не становятся
+отдельными единицами выбора и пагинации. Expand располагается после всей основной
+Line. Сортировка по дочерней колонке передаёт обычный callback приложения;
+Table не сортирует коллекцию самостоятельно. Resize, auto/fixed, pin и ширины
+используют существующую общую схему колонок.
+
+Согласование внутренних высот использует CSS Grid subgrid; нужен браузер с его
+поддержкой. Браузер рассчитывает естественные tracks. Runtime получает отдельно
+измеренную высоту целой Line для существующей вертикальной оси. Прежняя математика
+ширин не меняется. Измеренные ограничения контента сохраняются при горизонтальном
+unmount, уменьшаются при повторном измерении и инвалидируются при смене ширин/epoch.
+У крайних подстрок учитываются соответствующие внешние границы Cell, чтобы
+уход колонки за окно не убирал высоту разделителя. Изменение известного плана
+подстрок сбрасывает intrinsic minimum через существующий ColumnRuntime;
+первый mount и повторный mount того же плана ширины не сбрасывают.
+Содержимое изменённой колонки вне окна будет измерено, когда колонка смонтируется.
+Отдельной виртуализации тысяч подстрок внутри одной Row нет: вертикальная единица
+виртуализации — исходная запись целиком.
+
+Планы строятся лениво для запрошенных roots, а не для всех дочерних коллекций
+dataset. В пределах стабильного окна scroll не пересчитывает accessor и не
+перерисовывает ячейки. При повторном рендере Table дочерние массивы считываются
+заново, даже если изменён прежний объект; неизменные планы/колонки сохраняют ссылки.
+Смена окна обрабатывает появившиеся roots. Сбор измерений пакетный: новые DOM
+sources и ResizeObserver помечают работу, чистый scroll не перечитывает все entries.
+
+Регрессии Subrows находятся в новых `__test__/subrows-configuration.test.tsx`,
+`runtime/subrows/__test__`, `runtime/__test__/subrow-measurements.test.ts`
+и `runtime/browser/__test__/subrow-*.test.ts`. Прежние тесты не заменены.
+Публичные generic scopes дополнительно проверяет compile-only `subrows-types.tsx`.
+
+При ручной проверке реальной Table на 200 и 1000 roots смещение на 24 px по обеим
+осям внутри подготовленного окна дало 0 новых вызовов деклараций, accessor и
+renderer. Это проверка стабильности окна, а не обещание частоты кадров или
+полноценный benchmark. Для оценки плавности остаются применимы проверки нативной
+прокрутки из раздела «Окно виртуализации и нативная прокрутка».
+
+### Intrinsic measurements and column virtualization
+
+Auto columns, including `minWidth={0}`, may initially have zero width when fixed
+columns consume the viewport. They are measured through the bounded measurement
+projection ported from Tiyn Kit 0.0.250. It mounts at most four additional columns
+and targets at most 32 root-row samples per pass (with one column as the minimum).
+Only the current virtual row window participates; retained expanded rows outside
+that window do not create measurement work.
+
+Measurement cells are hidden, inert and excluded from grid placement, height
+constraints, nested-table demand and accessibility. A new sample pass renews width
+registrations even for reused Subrows entries. Empty child collections also report
+a zero-width row sample, so they cannot block the remaining measurement queue.
+Header and root-row coverage advances the queue; multiple Subrows entries contribute
+their maximum intrinsic width under their root identity. Fixed widths and the existing
+min/max, manual resize, pin, selection, sort and last-row contracts are unchanged.
+
+Data replacement retains committed widths until fresh mounted content is measured.
+Text, child attributes, images and font changes schedule new measurements; changed
+intrinsic widths invalidate only the affected columns. Native scroll inside the same
+render/measurement window does not change the React render snapshot. This transfer
+does not change the default column minimum or the core width mathematics.

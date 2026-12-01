@@ -9,6 +9,8 @@ import type { TableBrowser } from '../../../runtime/browser/table-browser';
 import type { TableRuntime } from '../../../runtime/table-runtime';
 import type { SelectionRuntime } from '../../../runtime/selection';
 import type { TableColumnGeometry, TableRowGeometry } from '../../../runtime/types';
+import type { SubrowEntry } from '../../../runtime/subrows/subrow-entry';
+import type { SubrowLayout } from '../../../runtime/subrows/subrow-layout';
 
 export interface TableEnvironment {
   readonly runtime: TableRuntime;
@@ -33,6 +35,8 @@ export interface TableEnvironment {
   readonly size: 'sm' | 'md' | 'lg';
   readonly tableStyle: 'primary' | 'secondary';
   readonly surface: 'standalone' | 'embedded';
+  readonly minimumRowHeight?: number;
+  subrows?(rowId: string): SubrowLayout | undefined;
   align(columnId: string): 'left' | 'center' | 'right' | undefined;
   renderHeader(columnId: string): React.ReactNode;
   headerActions(columnId: string): readonly TableActionRenderer[];
@@ -43,9 +47,20 @@ export interface TableEnvironment {
     treeTrigger: React.FC,
   ): React.ReactNode;
   renderEmpty(): React.ReactNode;
+  renderSubrow?(
+    row: TableRowGeometry,
+    column: TableColumnGeometry,
+    entry: SubrowEntry,
+    expandTrigger: React.FC<TableExpandTriggerProps>,
+    treeTrigger: React.FC,
+  ): React.ReactNode;
   renderExpanded(rowId: string): React.ReactNode;
   rowEvent(rowId: string, trigger: TableRowEventTrigger, event: React.MouseEvent<HTMLDivElement>): void;
 }
+
+export const TableMeasurementPassContext = React.createContext(0);
+
+export const TableMeasurementContext = React.createContext(false);
 
 export const ExpandedTableContext = React.createContext<TableBrowser | null>(null);
 

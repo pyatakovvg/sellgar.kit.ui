@@ -9,6 +9,7 @@ export interface TableRuntimeOptions {
   readonly virtual: boolean;
   readonly sticky: boolean;
   readonly expansion?: boolean;
+  readonly subrows?: boolean;
   readonly tree?: { readonly nodes: readonly TreeNode[]; readonly defaultExpanded?: boolean };
   readonly pinning?: { readonly reserve?: number };
 }
@@ -60,8 +61,11 @@ export interface TableRowGeometry {
 }
 
 export interface TableRenderSnapshot {
+  readonly measurementRowIds?: readonly string[];
   readonly rows: readonly TableRowGeometry[];
   readonly columns: readonly TableColumnGeometry[];
+  readonly measurementColumns?: readonly TableColumnGeometry[];
+  readonly measurementPass?: number;
   readonly rowCount: number;
   readonly columnCount: number;
   readonly error?: string;
@@ -70,7 +74,10 @@ export interface TableRenderSnapshot {
 }
 
 export interface TableSnapshot {
+  readonly measurementRowIds?: readonly string[];
   readonly columns: readonly TableColumnGeometry[];
+  readonly measurementColumns?: readonly TableColumnGeometry[];
+  readonly measurementPass?: number;
   readonly rows: readonly TableRowGeometry[];
   readonly widths: readonly number[];
   readonly rowCount: number;
@@ -108,10 +115,18 @@ export interface TableExpandedMeasurement {
   readonly height: number;
 }
 
+export interface TableLineMeasurement {
+  readonly kind: 'line';
+  readonly rowId: string;
+  readonly version: number;
+  readonly height: number;
+}
+
 export interface TableEmptyMeasurement {
   readonly kind: 'empty';
   readonly version: number;
   readonly height: number;
 }
 
-export type TableMeasurement = TableCellMeasurement | TableExpandedMeasurement | TableEmptyMeasurement;
+export type TableMeasurement =
+  TableCellMeasurement | TableExpandedMeasurement | TableLineMeasurement | TableEmptyMeasurement;

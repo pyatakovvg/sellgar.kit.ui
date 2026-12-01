@@ -1,4 +1,9 @@
+@use '../../../styles/column-divider';
+@use '../../../styles/measurement';
+
 .wrapper {
+  @include column-divider.vertical;
+
   position: relative;
   display: flex;
   align-items: center;
@@ -136,4 +141,8 @@
   width: var(--numbers-10);
   z-index: 2;
   padding: var(--numbers-8) 0;
+}
+
+.wrapper[data-table-measurement] {
+  @include measurement.isolated-cell;
 }

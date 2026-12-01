@@ -30,8 +30,8 @@ export const Header: React.FC<IProps> = (props) => {
         createPortal(
           <div id={environment.headerId} className={s.wrapper} role="rowgroup" data-table-header-layer="true">
             <div ref={root} className={s.header} role="row" aria-rowindex={1} data-table-header="true">
-              {state.columns.map((column) => (
-                <HeadCell column={column} key={column.id} />
+              {[...state.columns, ...(state.measurementColumns ?? [])].map((column, index) => (
+                <HeadCell column={column} measurement={index >= state.columns.length} key={column.id} />
               ))}
             </div>
           </div>,

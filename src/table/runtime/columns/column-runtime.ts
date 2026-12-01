@@ -64,8 +64,13 @@ export class ColumnRuntime {
   private failure?: string;
   private revisionValue = 0;
   private readonly contentWidths = new Map<string, number>();
+  private readonly sampledRows = new Map<string, string>();
+  private readonly measuredHeaders = new Set<string>();
+  private sampleRowIds = new Set<string>();
+  private sampleKey = '';
+  private readonly sampleProgress = new Map<string, Set<string>>();
+  private declaredResetPending = false;
   private contentEpochValue = 0;
-  private contentResetPending = false;
 
   constructor(viewport: TableViewport, options: TableRuntimeOptions) {
     this.viewport = viewport;
@@ -127,7 +132,9 @@ export class ColumnRuntime {
       for (const id of this.initialPinWidths.keys()) if (!retainedPins.has(id)) this.initialPinWidths.delete(id);
       this.declarations = new Map(columns.map((column) => [column.id, { ...column }]));
       for (const id of this.contentWidths.keys()) if (!retainedMeasurements.has(id)) this.contentWidths.delete(id);
-      this.contentResetPending = true;
+      for (const id of this.sampledRows.keys()) if (!retainedMeasurements.has(id)) this.sampledRows.delete(id);
+      for (const id of this.measuredHeaders) if (!retainedMeasurements.has(id)) this.measuredHeaders.delete(id);
+      for (const id of this.sampleProgress.keys()) if (!retainedMeasurements.has(id)) this.sampleProgress.delete(id);
       this.contentEpochValue++;
       this.applyContentFloors();
       this.anchor = undefined;
@@ -181,18 +188,82 @@ export class ColumnRuntime {
     return this.contentEpochValue;
   }
 
-  resetContentWidths(): void {
+  resetContentWidths(retainCommittedLayout = false): void {
     this.contentWidths.clear();
-    this.contentResetPending = true;
+    this.sampledRows.clear();
+    this.measuredHeaders.clear();
+    this.sampleProgress.clear();
     this.contentEpochValue++;
+    // Data replacement retains geometry; explicit reset keeps its existing contract.
+    this.declaredResetPending = !retainCommittedLayout;
     if (!this.operation && this.applyContentFloors()) this.reflow();
   }
 
-  commitContentWidths(entries: readonly { columnId: string; width: number }[], epoch: number): void {
+  invalidateContentWidths(ids: readonly string[]): boolean {
+    const invalidated = ids.filter(
+      (id) =>
+        this.declarations.get(id)?.measureContent &&
+        (this.contentWidths.has(id) ||
+          this.measuredHeaders.has(id) ||
+          this.sampledRows.has(id) ||
+          this.sampleProgress.has(id)),
+    );
+    if (!invalidated.length) return false;
+    for (const id of invalidated) {
+      this.contentWidths.delete(id);
+      this.measuredHeaders.delete(id);
+      this.sampledRows.delete(id);
+      this.sampleProgress.delete(id);
+    }
+    this.contentEpochValue++;
+    return true;
+  }
+
+  measurementColumns(sampleRows: readonly string[], normal: ReadonlySet<string>): TableColumnGeometry[] {
+    const key = JSON.stringify(sampleRows);
+    if (this.sampleKey !== key) {
+      this.sampleKey = key;
+      this.sampleRowIds = new Set(sampleRows);
+      this.sampleProgress.clear();
+    }
+    if (!sampleRows.length) return [];
+    const limit = Math.max(1, Math.min(4, Math.floor(32 / sampleRows.length)));
+    return this.columns
+      .filter((column) => {
+        if (!column.measureContent || column.max === 0 || normal.has(column.id)) return false;
+        const sampled = this.sampledRows.get(column.id);
+        return (
+          !this.measuredHeaders.has(column.id) ||
+          sampled === undefined ||
+          (sampled !== key && (this.contentWidths.get(column.id) ?? 0) === 0 && column.manual === undefined)
+        );
+      })
+      .slice(0, limit)
+      .flatMap((column) => {
+        const geometry = this.getColumnGeometry(column.id);
+        return geometry ? [geometry] : [];
+      });
+  }
+
+  contentColumnIds(): ReadonlySet<string> {
+    return new Set(this.columns.filter((column) => column.measureContent).map((column) => column.id));
+  }
+
+  commitContentWidths(entries: readonly { columnId: string; width: number; rowId?: string }[], epoch: number): void {
     if (epoch !== this.contentEpochValue) return;
-    for (const { columnId, width } of entries) {
+    for (const { columnId, width, rowId } of entries) {
       if (!Number.isFinite(width) || width < 0) throw new RangeError('Content widths must be finite and non-negative.');
       if (this.declarations.get(columnId)?.measureContent !== true) continue;
+      if (rowId === undefined) this.measuredHeaders.add(columnId);
+      if (rowId && this.sampleRowIds.has(rowId)) {
+        const seen = this.sampleProgress.get(columnId) ?? new Set<string>();
+        seen.add(rowId);
+        this.sampleProgress.set(columnId, seen);
+        if (seen.size === this.sampleRowIds.size) {
+          this.sampledRows.set(columnId, this.sampleKey);
+          this.sampleProgress.delete(columnId);
+        }
+      }
       this.contentWidths.set(columnId, Math.max(this.contentWidths.get(columnId) ?? 0, width));
     }
     if (!this.operation && this.applyContentFloors()) this.reflow();
@@ -207,7 +278,7 @@ export class ColumnRuntime {
         declared.measureContent && measured !== undefined
           ? Math.max(declared.floor, Math.min(measured, declared.max))
           : declared.floor;
-      if (!this.contentResetPending && measured === undefined) continue;
+      if (!this.declaredResetPending && measured === undefined) continue;
       if (Math.abs(column.floor - floor) < 1e-7) continue;
       column.floor = floor;
       if (column.mode === 'fixed') column.width = Math.max(column.width, floor);
@@ -219,7 +290,7 @@ export class ColumnRuntime {
       }
       changed = true;
     }
-    this.contentResetPending = false;
+    this.declaredResetPending = false;
     return changed;
   }
 

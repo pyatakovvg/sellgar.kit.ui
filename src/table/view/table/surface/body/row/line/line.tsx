@@ -4,6 +4,7 @@ import cn from 'classnames';
 import { useTableEnvironment, useTableSnapshot } from '../../../../context/table-context';
 import { useTableRow } from '../context/row-context';
 import { Cell } from './cell';
+import { SubrowContext } from './context/subrow-context';
 
 import s from './default.module.scss';
 
@@ -11,6 +12,7 @@ export const Line: React.FC = () => {
   const environment = useTableEnvironment();
   const state = useTableSnapshot();
   const row = useTableRow();
+  const subrows = environment.subrows?.(row.id);
   const selected = React.useSyncExternalStore(
     environment.selection.subscribe,
     () => environment.selection.getRowStatus(row.id).selected,
@@ -19,7 +21,16 @@ export const Line: React.FC = () => {
   const root = React.useRef<HTMLDivElement>(null);
   const latestEnvironment = React.useRef(environment);
   const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const wrapperClassName = cn(s.wrapper, { [s.interactive]: environment.interactive, [s.selected]: selected });
+  const wrapperClassName = cn(s.wrapper, {
+    [s.interactive]: environment.interactive,
+    [s.selected]: selected,
+    [s.subrows]: Boolean(subrows),
+  });
+
+  React.useLayoutEffect(
+    () => (root.current && subrows ? environment.browser.observeSubrowLine(root.current, subrows) : undefined),
+    [environment.browser, subrows],
+  );
 
   const cancelClick = () => {
     clearTimeout(timer.current);
@@ -97,24 +108,40 @@ export const Line: React.FC = () => {
   };
 
   return (
-    <div
-      ref={root}
-      className={wrapperClassName}
-      role="row"
-      aria-selected={environment.selection.getSnapshot().enabled ? selected : undefined}
-      tabIndex={environment.primaryAction ? 0 : undefined}
-      onKeyDown={handleKeyDown}
-      aria-rowindex={row.index + 2}
-      data-row-id={row.id}
-      data-table-line={row.id}
-      aria-expanded={row.treeExpanded ?? (environment.expandable ? row.expanded : undefined)}
-      onClick={handleClick}
-      onDoubleClick={handleDoubleClick}
-      onContextMenu={handleContextMenu}
-    >
-      {state.columns.map((column) => (
-        <Cell row={row} column={column} key={column.id} />
-      ))}
-    </div>
+    <SubrowContext.Provider value={subrows}>
+      <div
+        ref={root}
+        className={wrapperClassName}
+        role="row"
+        aria-selected={environment.selection.getSnapshot().enabled ? selected : undefined}
+        tabIndex={environment.primaryAction ? 0 : undefined}
+        onKeyDown={handleKeyDown}
+        aria-rowindex={row.index + 2}
+        data-row-id={row.id}
+        data-table-line={row.id}
+        data-table-subrows={subrows?.lineCount}
+        data-subrow-minimum={subrows ? environment.minimumRowHeight : undefined}
+        aria-expanded={row.treeExpanded ?? (environment.expandable ? row.expanded : undefined)}
+        onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
+        onContextMenu={handleContextMenu}
+      >
+        {[...state.columns, ...(state.measurementRowIds?.includes(row.id) ? (state.measurementColumns ?? []) : [])].map(
+          (column, index) => {
+            const measurement = index >= state.columns.length;
+            return (
+              <Cell
+                row={row}
+                column={column}
+                measurement={measurement}
+                measurementPass={measurement ? state.measurementPass : undefined}
+                key={column.id}
+              />
+            );
+          },
+        )}
+        {subrows && <div className={s.constraints} data-table-subrow-constraints="true" aria-hidden="true" inert />}
+      </div>
+    </SubrowContext.Provider>
   );
 };
