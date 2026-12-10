@@ -30,6 +30,7 @@ interface RowAnchor {
 export class TableRuntime {
   private rowIds: readonly string[] = [];
   private allRowIds: readonly string[] = [];
+  private currentRowIds = new Set<string>();
   private readonly treeToggled = new Set<string>();
   private treeBranches = new Set<string>();
   private rowIndex = new Map<string, number>();
@@ -91,11 +92,11 @@ export class TableRuntime {
     return this.columnRuntime.getColumnGeometry(columnId);
   }
 
-  invalidateContentWidths(ids?: readonly string[]): void {
-    if (ids) {
-      if (!this.columnRuntime.invalidateContentWidths(ids)) return;
-    } else this.columnRuntime.resetContentWidths();
-    this.publish();
+  invalidateContentWidths(ids?: readonly string[]): boolean {
+    const changed = ids ? this.columnRuntime.invalidateContentWidths(ids) : true;
+    if (!ids) this.columnRuntime.resetContentWidths();
+    if (changed) this.publish();
+    return changed;
   }
 
   contentColumnIds(): ReadonlySet<string> {
@@ -127,16 +128,15 @@ export class TableRuntime {
       options.rowHeight !== this.options.rowHeight ||
       options.minRowHeight !== this.options.minRowHeight;
     const oldHeights = metricsChanged ? new Map<string, number>() : this.contentHeights();
-    const contentChanged =
-      changedRows.length > 0 ||
-      rowIds.length !== this.allRowIds.length ||
-      rowIds.some((id, index) => id !== this.allRowIds[index]);
+    const unchangedPrefix =
+      rowIds.length >= this.allRowIds.length && this.allRowIds.every((id, index) => rowIds[index] === id);
+    const contentChanged = !unchangedPrefix || changedRows.some((id) => this.currentRowIds.has(id));
     this.options = options;
     if (lineModeChanged) this.measurements.invalidate();
     this.allRowIds = rowIds;
     if (rowIds.length) this.emptyHeight = 0;
     this.treeBranches = new Set(options.tree?.nodes.filter((node) => node.hasChildren).map((node) => node.nodeId));
-    const retained = new Set(rowIds);
+    const retained = (this.currentRowIds = new Set(rowIds));
     for (const id of this.treeToggled) if (!options.tree || !retained.has(id)) this.treeToggled.delete(id);
     for (const id of this.expanded) if (!options.expansion || !retained.has(id)) this.expanded.delete(id);
     this.measurements.retain(retained);
@@ -146,7 +146,7 @@ export class TableRuntime {
       this.measurements.invalidate(changedRows);
     }
     this.columnRuntime.configure(columns, options);
-    if (contentChanged) this.columnRuntime.resetContentWidths(true);
+    if (contentChanged) this.columnRuntime.resetContentWidths(rowIds.length > 0);
     const correction = this.restoreRowAnchor(rowAnchor);
     this.publish();
     return correction;
@@ -160,18 +160,25 @@ export class TableRuntime {
     this.publish(true);
   }
 
-  setNestedWidth(id: string, width: number | undefined): void {
-    if (this.columnRuntime.setNestedWidth(id, width)) this.publish();
+  setInheritedWidths(widths: ReadonlyMap<string, number>): void {
+    if (this.columnRuntime.setInheritedWidths(widths)) this.publish();
+  }
+
+  setExpandedWidth(id: string, width: number | undefined): void {
+    if (this.columnRuntime.setExpandedWidth(id, width)) this.publish();
   }
 
   setHeaderHeight(height: number): void {
-    if (Math.abs(height - this.headerHeight) < 0.1) return;
+    if (this.options.hasHeader === false || Math.abs(height - this.headerHeight) < 0.1) return;
     this.headerHeight = height;
     this.publish();
   }
 
   commitContentWidths(entries: readonly { columnId: string; width: number; rowId?: string }[], epoch: number): void {
-    this.columnRuntime.commitContentWidths(entries, epoch);
+    this.columnRuntime.commitContentWidths(
+      entries.filter((entry) => entry.rowId === undefined || this.currentRowIds.has(entry.rowId)),
+      epoch,
+    );
     this.publish();
   }
 
@@ -352,11 +359,12 @@ export class TableRuntime {
   }
 
   private visibleTop(): number {
-    const cover = this.options.sticky && this.viewport.scroll > 0 ? this.headerHeight : 0;
-    return Math.max(0, this.viewport.scroll + cover - this.headerHeight);
+    const height = this.options.hasHeader === false ? 0 : this.headerHeight;
+    const cover = this.options.sticky && this.viewport.scroll > 0 ? height : 0;
+    return Math.max(0, this.viewport.scroll + cover - height);
   }
 
-  private rowGeometry(index: number): TableRowGeometry {
+  private rowGeometry(index: number, measurementEligible = false): TableRowGeometry {
     const id = this.rowIds[index];
     return {
       id,
@@ -366,6 +374,7 @@ export class TableRuntime {
       contentHeight: this.rowAxis.sizes[index] - (this.expanded.has(id) ? this.measurements.expandedHeight(id) : 0),
       expanded: this.expanded.has(id),
       treeExpanded: this.treeBranches.has(id) ? this.isTreeExpanded(id) : undefined,
+      measurementEligible,
     };
   }
 
@@ -377,20 +386,15 @@ export class TableRuntime {
       this.measurements.invalidate();
     }
     const { scroll, height } = this.viewport;
-    const headerHeight = this.rowIds.length ? this.headerHeight : 0;
+    const headerHeight = this.rowIds.length && this.options.hasHeader !== false ? this.headerHeight : 0;
     const bodyHeight = this.rowIds.length
       ? this.rowAxis.total
       : Math.max(this.options.rowHeight, this.options.minRowHeight, this.emptyHeight);
     const visibleRows = this.options.virtual
-      ? this.rowWindow.range(
-          this.rowAxis,
-          this.visibleTop(),
-          scroll + height - this.headerHeight,
-          this.options.overscan,
-        )
+      ? this.rowWindow.range(this.rowAxis, this.visibleTop(), scroll + height - headerHeight, this.options.overscan)
       : this.rowIds.map((_, index) => index);
     const visibleRowIndices = new Set(visibleRows);
-    const rows = visibleRows.map((index) => this.rowGeometry(index));
+    const rows = visibleRows.map((index) => this.rowGeometry(index, true));
     for (const id of this.expanded) {
       const index = this.rowIndex.get(id);
       if (index !== undefined && !visibleRowIndices.has(index)) rows.push(this.rowGeometry(index));
@@ -416,11 +420,16 @@ export class TableRuntime {
       columnCount: this.columnRuntime.count,
       total: this.columnRuntime.total,
       minimumWidth: this.rowIds.length ? this.columnRuntime.minimumWidth() : 0,
+      intrinsicWidth: this.columnRuntime.hasInheritedWidths ? 0 : undefined,
       contentEpoch: this.columnRuntime.contentEpoch,
       bodyHeight,
       headerHeight,
-      headerTop: this.options.sticky ? headerViewportTop(scroll, 0, headerHeight, headerHeight + bodyHeight) : -scroll,
-      headerFloating: this.rowIds.length > 0 && this.options.sticky && scroll > 0 && scroll < headerHeight + bodyHeight,
+      headerTop: !headerHeight
+        ? 0
+        : this.options.sticky
+          ? headerViewportTop(scroll, 0, headerHeight, headerHeight + bodyHeight)
+          : -scroll,
+      headerFloating: headerHeight > 0 && this.options.sticky && scroll > 0 && scroll < headerHeight + bodyHeight,
       viewport: this.viewport,
       version: this.version,
       dragging: this.columnRuntime.dragging,

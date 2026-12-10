@@ -1,6 +1,8 @@
 # Expanded Row Content
 
 - Expanded отображает существующий renderer Expand и измеряет его естественную высоту.
+- Верхняя граница отделяет Expanded от родительской Line: var(--numbers-1), цвет var(--border-base-divider), как у разделителей таблицы.
 - Состояние раскрытия и применение высоты принадлежат runtime, DOM-подписки browser-адаптеру.
 - Не задавать вычисленную высоту самому измеряемому блоку.
-- Внутренний ExpandedTableContext связывает вложенный Table с browser-адаптером родителя. Вложенность наследует scroll owners; отдельный Scrollbar внутри Expand не создаётся.
+- ExpandedContent измеряет intrinsic ширину любого DOM-содержимого. Нет регистрации дочерних компонентов и подписок на их runtime.
+- ScrollContext содержит только среду нативной прокрутки. Сохраняется общий viewport для вложенных Table; ширины и ссылки на TableBrowser/TableRuntime через контекст не передаются.

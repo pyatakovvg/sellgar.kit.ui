@@ -69,3 +69,7 @@ export { useTableControllerSelection } from './view/table/controller';
 export { useCellData, useRowExpanded } from './view/table/context/cell-context';
 export type { TableCellData } from './view/table/context/cell-context';
 export { ExpandTrigger } from './view/table/surface/body/row/line/cell/expand-trigger';
+
+export { useColumnRef } from './hooks/use-column-ref.hook';
+export type { TableColumnRef } from './runtime/columns/reference/column-reference';
+export type { TableColumnConfiguration } from './configurator/column/column-configuration';

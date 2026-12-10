@@ -170,7 +170,7 @@ describe('Table runtime declarative pinning', () => {
     expect(runtime.getSnapshot().columns.at(-1)).toMatchObject({
       id: 'right',
       resizable: true,
-      resizeBounds: { min: 100, max: 750 },
+      resizeBounds: { min: 40, max: 750 },
     });
   });
 
@@ -402,7 +402,7 @@ describe('Table runtime declarative pinning', () => {
     const saved = runtime.getSnapshot().pinning!.columns;
     runtime.updateViewport({ ...VIEWPORT, container: 650, width: 650 });
     expect(runtime.getSnapshot().pinning).toMatchObject({ status: 'suspended', columns: saved });
-    expect(widths(runtime)).toEqual({ left: 200, name: 350, right: 100 });
+    expect(widths(runtime)).toEqual({ left: 600, name: 100, right: 100 });
     expect(runtime.getSnapshot().regions).toBeUndefined();
     runtime.updateViewport(VIEWPORT);
     expect(runtime.getSnapshot().pinning).toMatchObject({ status: 'active', columns: saved });
@@ -461,7 +461,7 @@ describe('Table runtime declarative pinning', () => {
 
   it('does not let a wide inherited surface or child demand enlarge pin budget', () => {
     const runtime = createRuntime(COLUMNS, OPTIONS, { ...VIEWPORT, container: 1600, available: 600, width: 600 });
-    runtime.setNestedWidth('child', 2000);
+    runtime.setExpandedWidth('child', 2000);
     expect(runtime.getSnapshot()).toMatchObject({ total: 2000, pinning: { status: 'active' } });
     runtime.beginPinResize('left', 200, 'right');
     runtime.moveResize(2000);
@@ -503,7 +503,7 @@ describe('Table runtime declarative pinning', () => {
       [],
       OPTIONS,
     );
-    runtime.setNestedWidth('child', 300);
+    runtime.setExpandedWidth('child', 300);
     runtime.moveResize(100);
     expect(widths(runtime).left).toBe(100);
     runtime.cancelResize();
@@ -609,7 +609,7 @@ describe('Table runtime declarative pinning', () => {
     runtime.configure(COLUMNS, ['row'], [], OPTIONS);
     expect(widths(runtime).left).toBe(200);
     runtime.configure(ordinary, ['row'], [], OPTIONS);
-    expect(widths(runtime).left).toBe(500);
+    expect(widths(runtime).left).toBe(200);
   });
 
   it('fills a shared nested surface during center resize with active pins', () => {

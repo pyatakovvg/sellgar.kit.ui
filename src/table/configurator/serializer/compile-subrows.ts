@@ -8,7 +8,7 @@ import { Subrows } from '../subrows/subrows';
 import { compileColumn } from './compile-column';
 import { visitDeclarations } from './visit-declarations';
 
-import type { TableColumnDefinition } from '../../core/column';
+import type { TableColumnConfiguration } from '../column/column-configuration';
 import type { TableSubrowCellRenderScope } from '../subrows/subrow-cell-render-scope';
 import type { TableSubrowColumnProps } from '../subrows/subrow-column-props';
 import type { TableSubrowColumnRenderers } from '../subrows/subrow-column-renderers';
@@ -22,8 +22,8 @@ export const compileSubrows = <TRoot>(
   element: React.ReactElement<TableSubrowsProps<TRoot, object, object>>,
   sourceIndex: number,
   declarationPath: string,
-): { columns: readonly TableColumnDefinition[]; configuration: TableSubrowsConfiguration<TRoot> } => {
-  const columns: TableColumnDefinition[] = [];
+): { columns: readonly TableColumnConfiguration[]; configuration: TableSubrowsConfiguration<TRoot> } => {
+  const columns: TableColumnConfiguration[] = [];
   const renderers = new Map<string, TableSubrowColumnRenderers<TRoot>>();
   const groupId = `subrows:${declarationPath}`;
   const columnIds: string[] = [];

@@ -217,7 +217,7 @@ describe('Directed resize stability', () => {
 
   it('retains individual directed bases on neutral reflow and a container round trip', () => {
     const runtime = directed();
-    runtime.setNestedWidth('child', 10);
+    runtime.setExpandedWidth('child', 10);
     expect(runtime.getSnapshot().widths).toEqual([100, 400, 300, 200]);
     runtime.updateViewport({ ...VIEWPORT, container: 1200, width: 1200 });
     runtime.updateViewport(VIEWPORT);
@@ -288,7 +288,7 @@ describe('Resize audit regressions', () => {
     expect(runtime.getSnapshot().columns[0].left).toBe(false);
   });
 
-  it('keeps actual widths above their bases and allows manual auto to return after fixed growth', () => {
+  it('preserves manual auto requests independently of fixed-column compensation', () => {
     const runtime = new TableRuntime();
     const columns: GeometryColumn[] = [
       { id: 'fixed', mode: 'fixed', width: 100, floor: 0, max: Infinity, resizable: true },
@@ -304,13 +304,13 @@ describe('Resize audit regressions', () => {
     runtime.moveResize(200);
     runtime.finishResize();
     const before = runtime.getSnapshot().widths;
-    expect(before).toEqual([300, 800, 350]);
-    runtime.setNestedWidth('tiny', 1);
+    expect(before).toEqual([300, 800, 250]);
+    runtime.setExpandedWidth('tiny', 1);
     expect(runtime.getSnapshot().widths).toEqual(before);
     runtime.beginResize('manual', 0);
     expect(() => runtime.moveResize(-1000)).not.toThrow();
     runtime.finishResize();
-    expect(runtime.getSnapshot().widths).toEqual([300, 350, 350]);
+    expect(runtime.getSnapshot().widths).toEqual([300, 350, 250, 100]);
   });
 
   it('preserves a masked manual request when there is no horizontal intent', () => {
@@ -362,7 +362,7 @@ it('keeps the original min/max grab origin through a neutral nested requirement 
   const runtime = createRuntime();
   runtime.beginResize('description', 486);
   runtime.moveResize(286);
-  runtime.setNestedWidth('tiny', 1);
+  runtime.setExpandedWidth('tiny', 1);
   runtime.moveResize(306);
   expect(runtime.getSnapshot().widths).toEqual([500, 500]);
   runtime.moveResize(506);

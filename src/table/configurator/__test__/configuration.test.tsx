@@ -53,7 +53,7 @@ describe('Table configuration compiler', () => {
     expect(onResize).not.toHaveBeenCalled();
   });
 
-  it.each([0, 24])('keeps content measurement when minWidth is explicitly %s', (minimum) => {
+  it.each([40, 80])('keeps content measurement when minWidth is explicitly %s', (minimum) => {
     const configuration = compileTableConfiguration({
       data,
       children: (
@@ -97,8 +97,8 @@ describe('Table configuration compiler', () => {
           <>
             <Column
               key={'status'}
-              width={tokens ? 'var(--numbers-24)' : 24}
-              minWidth={tokens ? 'var(--numbers-24)' : 24}
+              width={tokens ? 'var(--numbers-40)' : 40}
+              minWidth={tokens ? 'var(--numbers-40)' : 40}
               pinLeft
             >
               <Cell />
@@ -121,11 +121,10 @@ describe('Table configuration compiler', () => {
   });
 
   it.each([
-    ['var(--numbers-0)', 0],
-    ['var(--numbers-0_5)', 0.5],
-    ['var(--numbers-1_6)', 1.6],
+    ['var(--numbers-40)', 40],
+    ['var(--numbers-120)', 120],
     ['var(--numbers-3000)', 3000],
-  ] as const)('accepts existing boundary and fractional token %s', (token, expected) => {
+  ] as const)('accepts existing tokens at or above the minimum: %s', (token, expected) => {
     const configuration = compileTableConfiguration({
       data,
       children: (
@@ -140,12 +139,30 @@ describe('Table configuration compiler', () => {
     expect(configuration.columns[0].width).toBe(expected);
   });
 
+  it.each(['width', 'minWidth', 'maxWidth'] as const)(
+    'rejects numeric and token %s below the public minimum',
+    (name) => {
+      for (const value of [0, 24, 39.5, 'var(--numbers-0)', 'var(--numbers-0_5)', 'var(--numbers-24)']) {
+        expect(() =>
+          compileTableConfiguration({
+            data,
+            children: (
+              <Column {...{ [name]: value }}>
+                <Cell />
+              </Column>
+            ),
+          }),
+        ).toThrow(name);
+      }
+    },
+  );
+
   it('accepts fixed-only declarations and checks min/max after resolving tokens', () => {
     expect(() =>
       compileTableConfiguration({
         data,
         children: (
-          <Column width={'var(--numbers-24)'}>
+          <Column width={'var(--numbers-40)'}>
             <Cell />
           </Column>
         ),
@@ -467,8 +484,8 @@ describe('Table configuration compiler', () => {
     {
       children: (
         <Column>
-          <Head />
-          <Head />
+          <Head label="First" />
+          <Head label="Second" />
           <Cell />
         </Column>
       ),

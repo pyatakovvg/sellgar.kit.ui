@@ -10,13 +10,14 @@ import type { TableRuntime } from '../../../runtime/table-runtime';
 import type { SelectionRuntime } from '../../../runtime/selection';
 import type { TableColumnGeometry, TableRowGeometry } from '../../../runtime/types';
 import type { SubrowEntry } from '../../../runtime/subrows/subrow-entry';
+import type { ScrollEnvironment } from '../../../runtime/browser/scroll-environment';
 import type { SubrowLayout } from '../../../runtime/subrows/subrow-layout';
 
 export interface TableEnvironment {
   readonly runtime: TableRuntime;
   readonly selection: SelectionRuntime;
   readonly browser: TableBrowser;
-  readonly parentBrowser?: TableBrowser;
+  readonly scrollEnvironment?: ScrollEnvironment;
   readonly loading?: boolean;
   readonly scroll: 'internal' | 'external';
   readonly stickyTop: string;
@@ -32,6 +33,7 @@ export interface TableEnvironment {
   toggleTree(rowId: string): void;
   lastRowVisible(rowId: string): void;
   readonly headerId: string;
+  readonly hasHeader: boolean;
   readonly size: 'sm' | 'md' | 'lg';
   readonly tableStyle: 'primary' | 'secondary';
   readonly surface: 'standalone' | 'embedded';
@@ -62,7 +64,7 @@ export const TableMeasurementPassContext = React.createContext(0);
 
 export const TableMeasurementContext = React.createContext(false);
 
-export const ExpandedTableContext = React.createContext<TableBrowser | null>(null);
+export const ScrollContext = React.createContext<ScrollEnvironment | null>(null);
 
 export const TableContext = React.createContext<TableEnvironment | null>(null);
 

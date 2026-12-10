@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TableRuntime } from '../../table-runtime';
+import { ExpandedContent } from '../expanded-content/expanded-content';
 import { TableBrowser } from '../table-browser';
 import { TablePresentation } from '../table-presentation';
 import { numbers } from '../numbers';
@@ -130,6 +131,20 @@ const measure = (element: HTMLElement) => {
 };
 
 describe('Table DOM geometry ownership without React commits', () => {
+  it('declares its own CSS intrinsic size without changing the allocated root width', () => {
+    const { root, runtime } = fixture();
+    expect(root.style.getPropertyValue('contain-intrinsic-inline-size')).toBe(
+      numbers(runtime.getSnapshot().minimumWidth),
+    );
+    runtime.setExpandedWidth('r0', 900);
+    expect(root.style.getPropertyValue('contain-intrinsic-inline-size')).toBe(numbers(900));
+    runtime.setExpandedWidth('r0', undefined);
+    expect(root.style.getPropertyValue('contain-intrinsic-inline-size')).toBe(
+      numbers(runtime.getSnapshot().minimumWidth),
+    );
+    expect(root.style.width).toBe('600px');
+  });
+
   it('updates the right-boundary indicator on scroll without changing React render inputs', () => {
     const { surface, browser, runtime } = fixture();
     const control = document.createElement('button');
@@ -196,7 +211,7 @@ describe('Table DOM geometry ownership without React commits', () => {
     expanded.dataset.tableExpanded = 'r0';
     surface.append(expanded);
     box(expanded, 600, 120);
-    releases.push(browser.observeExpanded(expanded, 'r0'));
+    releases.push(browser.observeExpanded(expanded, 'r0', new ExpandedContent()));
     observers.find((observer) => observer.elements.has(expanded))!.notify();
     browser.resizeBy('fixed', 100);
     // No additional ResizeObserver event and no React effect re-registration.
@@ -509,16 +524,16 @@ describe('Table DOM geometry ownership without React commits', () => {
 
   it('does not publish or rescan unchanged nested width constraints', () => {
     const { root, runtime } = fixture();
-    runtime.setNestedWidth('child', 700);
+    runtime.setExpandedWidth('child', 700);
     const publish = vi.fn();
     releases.push(runtime.subscribe(publish));
     const revision = runtime.getGeometryRevision();
     const query = vi.spyOn(root, 'querySelectorAll');
-    runtime.setNestedWidth('child', 700);
+    runtime.setExpandedWidth('child', 700);
     expect(runtime.getGeometryRevision()).toBe(revision);
     expect(publish).not.toHaveBeenCalled();
     expect(query).not.toHaveBeenCalled();
-    runtime.setNestedWidth('child', undefined);
+    runtime.setExpandedWidth('child', undefined);
     expect(publish).toHaveBeenCalledOnce();
     expect(runtime.getGeometryRevision()).toBeGreaterThan(revision);
   });

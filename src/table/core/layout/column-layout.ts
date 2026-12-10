@@ -2,8 +2,11 @@ import type { GeometryColumn, Layout, LayoutAnchor } from './types';
 
 export const resizeMinimum = (column: GeometryColumn): number => column.resizeFloor ?? column.floor;
 
-export const automaticMinimum = (column: GeometryColumn): number =>
-  column.manual === undefined ? column.floor : resizeMinimum(column);
+// A compensated base may be below content demand without becoming a manual width.
+export const automaticMinimum = (column: GeometryColumn, base?: number): number =>
+  column.manual === undefined
+    ? Math.max(resizeMinimum(column), Math.min(column.floor, base ?? column.floor))
+    : resizeMinimum(column);
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -78,18 +81,21 @@ export const result = (columns: GeometryColumn[], container: number, base: numbe
 
 export const automatic = (columns: GeometryColumn[], container: number, anchor?: LayoutAnchor): Layout => {
   const autos = columns
-    .map((column, index) => (column.mode === 'auto' && !column.compensator ? index : -1))
+    .map((column, index) => (column.mode === 'auto' && !column.compensator && column.manual === undefined ? index : -1))
     .filter((index) => index >= 0);
   const compensator = columns.findIndex((column) => column.compensator);
-  if (autos.length === 0 && compensator < 0)
+  if (autos.length === 0 && compensator < 0 && !columns.some((column) => column.mode === 'auto'))
     throw new Error('Table geometry must contain at least one automatic column.');
   if (autos.length === 0)
     return result(
       columns,
       container,
-      columns.map((column) => column.width),
+      columns.map((column) => column.manual ?? column.width),
     );
-  const fixed = columns.reduce((sum, column) => sum + (column.mode === 'fixed' ? column.width : 0), 0);
+  const fixed = columns.reduce(
+    (sum, column) => sum + (column.mode === 'fixed' ? column.width : (column.manual ?? 0)),
+    0,
+  );
   let target = container - fixed;
   if (anchor) {
     const prior = autos.reduce((sum, index) => sum + anchor.bases[index], 0);
@@ -99,7 +105,7 @@ export const automatic = (columns: GeometryColumn[], container: number, anchor?:
         ? prior + Math.min(0, container - anchor.container + reserve)
         : Math.max(prior, target - reserve);
   }
-  const lows = autos.map((i) => automaticMinimum(columns[i]));
+  const lows = autos.map((i) => automaticMinimum(columns[i], anchor?.bases[i]));
   const highs = autos.map((i) => columns[i].max);
   const allocated = anchor
     ? redistribute(
@@ -109,7 +115,7 @@ export const automatic = (columns: GeometryColumn[], container: number, anchor?:
         highs,
       )
     : distribute(target, lows, highs);
-  const base = columns.map((column) => column.width);
+  const base = columns.map((column) => column.manual ?? column.width);
   autos.forEach((index, i) => {
     base[index] = allocated[i];
   });
@@ -127,9 +133,12 @@ export const sharedLayout = (
   const layout = automatic(columns, available, anchor);
   if (layout.total >= container - 1e-7) return result(columns, container, layout.base, layout.widths);
   const autos = columns
-    .map((column, index) => (column.mode === 'auto' && !column.compensator ? index : -1))
+    .map((column, index) => (column.mode === 'auto' && !column.compensator && column.manual === undefined ? index : -1))
     .filter((index) => index >= 0);
-  const fixed = columns.reduce((sum, column) => sum + (column.mode === 'fixed' ? column.width : 0), 0);
+  const fixed = columns.reduce(
+    (sum, column) => sum + (column.mode === 'fixed' ? column.width : (column.manual ?? 0)),
+    0,
+  );
   const allocated = redistribute(
     container - fixed,
     autos.map((i) => layout.widths[i]),
@@ -163,7 +172,8 @@ export const resizeBounds = (
   }
 
   const rightGrowth = columns.reduce(
-    (sum, item, i) => (i > index && item.mode === 'auto' ? sum + item.max - layout.widths[i] : sum),
+    (sum, item, i) =>
+      i > index && item.mode === 'auto' && item.manual === undefined ? sum + item.max - layout.widths[i] : sum,
     0,
   );
   return {
@@ -206,11 +216,12 @@ const resizeMutable = (
     return result(columns, container, base, widths);
   }
   const right = columns
-    .map((item, i) => (i > index && item.mode === 'auto' && !item.compensator ? i : -1))
+    .map((item, i) => (i > index && item.mode === 'auto' && !item.compensator && item.manual === undefined ? i : -1))
     .filter((i) => i >= 0);
   const width = clamp(target, bounds.min, bounds.max);
   const delta = width - widths[index];
   column.width = width;
+  if (Math.abs(delta) > 1e-7) column.manual = width;
   widths[index] = width;
   const baseBefore = right.reduce((sum, i) => sum + layout.base[i], 0);
   const baseTotal = columns.reduce(
@@ -229,7 +240,6 @@ const resizeMutable = (
   right.forEach((i, offset) => {
     base[i] = baseAllocation[offset];
     widths[i] = Math.max(base[i], columns[i].manual ?? 0);
-    if (columns[i].resizeFloor !== undefined && widths[i] < columns[i].floor) columns[i].manual = widths[i];
   });
   base[index] = width;
   return result(columns, container, base, widths);

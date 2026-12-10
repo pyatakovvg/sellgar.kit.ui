@@ -60,7 +60,7 @@ export const Line: React.FC = () => {
   }, [
     environment.browser,
     environment.scroll,
-    environment.parentBrowser,
+    environment.scrollEnvironment,
     environment.stickyTop,
     lastRow,
     lastRowEnabled,
@@ -116,7 +116,7 @@ export const Line: React.FC = () => {
         aria-selected={environment.selection.getSnapshot().enabled ? selected : undefined}
         tabIndex={environment.primaryAction ? 0 : undefined}
         onKeyDown={handleKeyDown}
-        aria-rowindex={row.index + 2}
+        aria-rowindex={row.index + 1 + Number(environment.hasHeader)}
         data-row-id={row.id}
         data-table-line={row.id}
         data-table-subrows={subrows?.lineCount}

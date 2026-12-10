@@ -10,6 +10,10 @@
   justify-content: center;
   width: var(--numbers-20);
   height: var(--numbers-20);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: var(--icon-base-secondary);
   font-size: var(--numbers-16);
 }

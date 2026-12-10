@@ -1,3 +1,5 @@
+export const TABLE_MIN_COLUMN_WIDTH = 40;
+
 export const TABLE_SELECTION_COLUMN_ID = '__table.selection__';
 export const TABLE_COMPENSATOR_COLUMN_ID = '__table.compensator__';
 

@@ -3,7 +3,7 @@ import cn from 'classnames';
 
 import { Scrollbar } from '../../../../core/components/layout/scrollbar';
 
-import { TableMeasurementContext, useTableEnvironment, useTableSnapshot } from '../context/table-context';
+import { useTableEnvironment, useTableSnapshot } from '../context/table-context';
 import { Body } from './body';
 import { Header } from './header';
 import { Empty } from './empty';
@@ -17,7 +17,6 @@ interface SurfaceStyle extends React.CSSProperties {
 
 export const Surface: React.FC = () => {
   const environment = useTableEnvironment();
-  const measurement = React.useContext(TableMeasurementContext);
   const state = useTableSnapshot();
   const empty = state.rowCount === 0 && !state.error;
   const root = React.useRef<HTMLDivElement>(null);
@@ -31,9 +30,9 @@ export const Surface: React.FC = () => {
     environment.className,
   );
   const scrollerClassName = cn(s.scroller, {
-    [s.internal]: !environment.parentBrowser && environment.scroll === 'internal',
+    [s.internal]: !environment.scrollEnvironment && environment.scroll === 'internal',
   });
-  const ScrollContainer = environment.parentBrowser ? 'div' : Scrollbar;
+  const ScrollContainer = environment.scrollEnvironment ? 'div' : Scrollbar;
   const style: SurfaceStyle = { '--table-sticky-top': environment.stickyTop };
 
   React.useLayoutEffect(() => {
@@ -43,15 +42,10 @@ export const Surface: React.FC = () => {
       surface.current,
       probe.current,
       scrollHost.current,
-      !environment.parentBrowser && environment.scroll === 'internal',
-      environment.parentBrowser,
+      !environment.scrollEnvironment && environment.scroll === 'internal',
+      environment.scrollEnvironment,
     );
-  }, [environment.browser, environment.parentBrowser, environment.scroll, environment.stickyTop]);
-
-  React.useLayoutEffect(() => {
-    if (measurement || !root.current || !environment.parentBrowser) return;
-    return environment.parentBrowser.observeNested(environment.headerId, root.current, environment.runtime);
-  }, [environment.parentBrowser, environment.headerId, environment.runtime, measurement]);
+  }, [environment.browser, environment.scrollEnvironment, environment.scroll, environment.stickyTop]);
 
   React.useLayoutEffect(() => environment.browser.present());
 
@@ -61,9 +55,13 @@ export const Surface: React.FC = () => {
       className={wrapperClassName}
       style={style}
       role={empty ? undefined : 'table'}
-      aria-rowcount={empty ? undefined : state.rowCount + 1}
+      aria-rowcount={empty ? undefined : state.rowCount + Number(environment.hasHeader)}
       aria-colcount={empty ? undefined : state.columnCount}
-      aria-owns={state.error || empty ? undefined : `${environment.headerId} ${environment.headerId}-body`}
+      aria-owns={
+        state.error || empty
+          ? undefined
+          : `${environment.hasHeader ? `${environment.headerId} ` : ''}${environment.headerId}-body`
+      }
       aria-busy={environment.loading}
       data-table="geometry"
       data-row-count={state.rowCount}
@@ -74,7 +72,7 @@ export const Surface: React.FC = () => {
       <ScrollContainer
         ref={scrollHost}
         className={scrollerClassName}
-        data-table-scroll={!environment.parentBrowser || undefined}
+        data-table-scroll={!environment.scrollEnvironment || undefined}
       >
         <div ref={surface} className={s.surface}>
           {state.error && <p role="alert">{state.error}</p>}
@@ -82,7 +80,7 @@ export const Surface: React.FC = () => {
             <Empty />
           ) : (
             <div className={state.error ? s.failed : undefined} inert={Boolean(state.error)}>
-              {!state.error && <Header portal={portal} />}
+              {!state.error && environment.hasHeader && <Header portal={portal} />}
               <Body />
             </div>
           )}

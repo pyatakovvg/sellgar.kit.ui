@@ -1,4 +1,5 @@
 .wrapper {
   display: flow-root;
   min-width: 0;
+  border-top: var(--numbers-1) solid var(--border-base-divider);
 }

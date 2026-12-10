@@ -10,12 +10,13 @@ import { Subrows } from '../../configurator/subrows/subrows';
 import { createGeometryColumns } from '../../core/layout/create-columns';
 import { TableBrowser } from '../../runtime/browser/table-browser';
 import { ColumnSort } from '../../runtime/columns/column-sort';
+import { ColumnReferences } from '../../runtime/columns/reference/column-references';
 import { SelectionRuntime } from '../../runtime/selection';
 import { TABLE_SELECTION_COLUMN_ID } from '../../core/column';
 import { RowIdentities } from '../../runtime/row-identities';
 import { SubrowLayouts } from '../../runtime/subrows/subrow-layouts';
 import { TableRuntime } from '../../runtime/table-runtime';
-import { ExpandedTableContext, TableContext } from './context/table-context';
+import { ScrollContext, TableContext } from './context/table-context';
 import { CellContext } from './context/cell-context';
 import { ExpandTrigger } from './surface/body/row/line/cell/expand-trigger';
 import { Surface } from './surface';
@@ -33,11 +34,12 @@ interface IProps<T extends object> extends TableConfigurationInput<T> {}
 const ROW_ESTIMATE = { sm: 40, md: 54, lg: 64 };
 
 const TableComponent = <T extends object>(props: IProps<T>) => {
-  const parentBrowser = React.useContext(ExpandedTableContext);
+  const scrollEnvironment = React.useContext(ScrollContext);
   const controller = React.useContext(SelectionControllerContext);
   const [runtime] = React.useState(() => new TableRuntime());
   const [browser] = React.useState(() => new TableBrowser(runtime));
   const [sort] = React.useState(() => new ColumnSort());
+  const [columnReferences] = React.useState(() => new ColumnReferences(runtime));
   const [selection] = React.useState(() => new SelectionRuntime<T>());
   const onSelect = React.useRef(props.select?.onSelect);
   const sortSnapshot = React.useSyncExternalStore(sort.subscribe, sort.getSnapshot, sort.getSnapshot);
@@ -46,6 +48,10 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
   const headerId = React.useId();
   const previousRows = React.useRef(new Map<string, T>());
   const configuration = React.useMemo(() => compileTableConfiguration(props), [props]);
+  const columnsById = React.useMemo(
+    () => new Map(configuration.columns.map((column) => [column.columnId, column])),
+    [configuration],
+  );
   const tree = configuration.tree;
   const records = identities.identify(configuration.data.nodes, tree?.isUse ? tree.accessor : undefined);
   const recordsById = new Map(records.map((record) => [record.id, record]));
@@ -58,6 +64,8 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
         .map((column) => column.columnId),
     );
   }
+
+  React.useLayoutEffect(() => columnReferences.attach(), [columnReferences]);
 
   React.useLayoutEffect(() => {
     onSelect.current = configuration.select?.onSelect;
@@ -97,10 +105,10 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
 
   React.useLayoutEffect(() => {
     browser.setResizeHandler((columnId, width) => {
-      configuration.columns.find((column) => column.columnId === columnId)?.onResize?.(width);
+      columnsById.get(columnId)?.onResize?.(width);
     });
     return () => browser.setResizeHandler(undefined);
-  }, [browser, configuration]);
+  }, [browser, columnsById]);
 
   React.useLayoutEffect(() => {
     const columns = createGeometryColumns(configuration.columns);
@@ -114,6 +122,7 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
       overscan: typeof virtual === 'object' ? (virtual.overscan ?? 3) : 3,
       virtual: typeof virtual === 'object' ? virtual.enabled !== false : virtual !== false,
       sticky: configuration.layout?.stickyHeader !== false,
+      hasHeader: configuration.hasHeader,
       expansion: Boolean(configuration.renderers.expanded),
       subrows: Boolean(configuration.subrows),
       pinning: configuration.layout?.pinning,
@@ -134,19 +143,21 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
       changed,
       options,
     );
+    columnReferences.configure(configuration.columns);
     const retainedRows = new Set(records.map((record) => record.id));
     subrowLayouts.retain(retainedRows);
     browser.retainSubrows(configuration.subrows ? retainedRows : new Set());
     browser.correctScroll(correction);
-  }, [configuration, records, runtime, browser]);
+  }, [configuration, records, runtime, browser, columnReferences]);
 
   const environment = React.useMemo<TableEnvironment>(
     () => ({
       runtime,
       selection,
       browser,
-      parentBrowser: parentBrowser ?? undefined,
+      scrollEnvironment: scrollEnvironment ?? undefined,
       headerId,
+      hasHeader: configuration.hasHeader,
       loading: configuration.loading,
       scroll: configuration.layout?.scroll ?? 'external',
       stickyTop:
@@ -169,13 +180,13 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
             return layout;
           }
         : undefined,
-      align: (columnId) => configuration.columns.find((column) => column.columnId === columnId)?.align,
+      align: (columnId) => columnsById.get(columnId)?.align,
       interactive: Boolean(configuration.row?.handlers),
       primaryAction: Boolean(configuration.row?.handlers?.click),
       delayClick: Boolean(configuration.row?.handlers?.click && configuration.row.handlers.doubleClick),
       expandable: Boolean(configuration.renderers.expanded),
       sort: sortSnapshot,
-      sortable: (columnId) => Boolean(configuration.columns.find((column) => column.columnId === columnId)?.sort),
+      sortable: (columnId) => Boolean(columnsById.get(columnId)?.sort),
       toggleSort: (columnId) => sort.toggle(columnId),
       toggleTree: (rowId) => {
         if (runtime.isTreeExpanded(rowId)) selection.clearPartialSubtree(rowId);
@@ -307,12 +318,13 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
       selection,
       sort,
       sortSnapshot,
-      parentBrowser,
+      scrollEnvironment,
       headerId,
       configuration,
       recordsById,
       subrowLayouts,
       preparedSubrows,
+      columnsById,
     ],
   );
 

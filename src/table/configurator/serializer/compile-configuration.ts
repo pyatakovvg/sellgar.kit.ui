@@ -13,7 +13,7 @@ import { compileSubrows } from './compile-subrows';
 import { createSelectionColumn } from './selection-column';
 import { visitDeclarations } from './visit-declarations';
 
-import type { TableColumnDefinition } from '../../core/column';
+import type { TableColumnConfiguration } from '../column/column-configuration';
 import type {
   TableColumnProps,
   TableColumnScope,
@@ -31,7 +31,7 @@ export const compileTableConfiguration = <T extends object>(
   input: TableConfigurationInput<T>,
 ): TableConfiguration<T> => {
   const { children: declarations, ...props } = input;
-  const columns: TableColumnDefinition[] = [];
+  const columns: TableColumnConfiguration[] = [];
   const columnRenderers = new Map<string, TableColumnRenderers<T>>();
   const scope: TableRootScope<T> = { Column, Empty, Expand, Subrows };
   const columnScope: TableColumnScope<T> = { Head, Cell, Actions };
@@ -82,6 +82,11 @@ export const compileTableConfiguration = <T extends object>(
   return {
     ...props,
     columns,
+    hasHeader: columns.some(
+      (column) =>
+        column.visible !== false &&
+        (columnRenderers.get(column.columnId) ?? subrows?.renderers.get(column.columnId))?.header !== undefined,
+    ),
     renderers: { columns: columnRenderers, empty, expanded },
     ...(subrows ? { subrows } : {}),
   };

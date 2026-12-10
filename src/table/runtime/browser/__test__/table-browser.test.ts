@@ -571,7 +571,13 @@ describe('Manual column resize notifications', () => {
       [],
       { rowHeight: 40, minRowHeight: 40, overscan: 0, virtual: true, sticky: true },
     );
-    runtime.commitContentWidths([{ columnId: 'fixed', width: 280 }], runtime.getSnapshot().contentEpoch);
+    runtime.commitContentWidths(
+      [
+        { columnId: 'fixed', width: 280 },
+        { columnId: 'fixed', width: 280, rowId: 'row' },
+      ],
+      runtime.getSnapshot().contentEpoch,
+    );
     geometry.scale = 3;
     scroller.scrollLeft = 20;
     browser.refresh();
@@ -723,7 +729,13 @@ describe('Manual column resize notifications', () => {
     );
     down();
     pointer('pointermove', 360);
-    runtime.commitContentWidths([{ columnId: 'fixed', width: 240 }], runtime.getSnapshot().contentEpoch);
+    runtime.commitContentWidths(
+      [
+        { columnId: 'fixed', width: 240 },
+        { columnId: 'fixed', width: 240, rowId: 'row' },
+      ],
+      runtime.getSnapshot().contentEpoch,
+    );
     expect(handler).not.toHaveBeenCalled();
     pointer('pointerup', 360);
     expect(handler.mock.calls).toEqual([['fixed', 240]]);
@@ -749,7 +761,13 @@ describe('Manual column resize notifications', () => {
       { rowHeight: 40, minRowHeight: 40, overscan: 0, virtual: true, sticky: true },
     );
     down();
-    runtime.commitContentWidths([{ columnId: 'fixed', width: 240 }], runtime.getSnapshot().contentEpoch);
+    runtime.commitContentWidths(
+      [
+        { columnId: 'fixed', width: 240 },
+        { columnId: 'fixed', width: 240, rowId: 'row' },
+      ],
+      runtime.getSnapshot().contentEpoch,
+    );
     pointer('pointerup');
     expect(runtime.getColumnWidth('fixed')).toBe(240);
     expect(handler).not.toHaveBeenCalled();

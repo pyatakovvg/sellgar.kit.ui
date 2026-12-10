@@ -3,7 +3,9 @@ export interface GeometryColumn {
   mode: 'fixed' | 'auto';
   width: number;
   floor: number;
-  /** Explicit lower bound for manual resize, independent of measured content. */
+  /** Unclamped fixed-width declaration, distinct from changes to min/max. */
+  declaredWidth?: number;
+  /** Lower bound for manual resize, independent of measured content. */
   resizeFloor?: number;
   max: number;
   manual?: number;

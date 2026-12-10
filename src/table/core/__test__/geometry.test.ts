@@ -38,15 +38,15 @@ describe('Table column geometry', () => {
     expect(next.columns[0].width).toBe(700);
   });
 
-  it('keeps an automatic column automatic and clears its manual width on return to base', () => {
-    const columns = [auto('name'), fixed('price', 400)];
+  it('keeps a manual auto width on viewport changes and clears it on return to base', () => {
+    const columns = [auto('name'), fixed('price', 400), { ...auto('compensator', 0), compensator: true }];
     const expanded = resize(columns, automatic(columns, 1000), 1000, 0, 700);
     expect(expanded.columns[0]).toMatchObject({ mode: 'auto', manual: 700 });
-    expect(automatic(expanded.columns, 1200).widths).toEqual([800, 400]);
+    expect(automatic(expanded.columns, 1200).widths).toEqual([700, 400, 100]);
     const returned = resize(expanded.columns, expanded.layout, 1000, 0, 600);
     expect(returned.columns[0].manual).toBeUndefined();
-    expect(resizeDirections(returned.columns, returned.layout, 1000, 0)).toEqual({ left: false, right: true });
-    expect(resizeDirections(returned.columns, returned.layout, 1000, 1)).toEqual({ left: false, right: true });
+    expect(resizeDirections(returned.columns, returned.layout, 1000, 0)).toEqual({ left: true, right: true });
+    expect(resizeDirections(returned.columns, returned.layout, 1000, 1)).toEqual({ left: true, right: true });
   });
 
   it('stops shrinking when right-side capacity and removable overflow are exhausted', () => {

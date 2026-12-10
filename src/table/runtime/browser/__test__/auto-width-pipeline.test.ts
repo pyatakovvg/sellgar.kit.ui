@@ -54,11 +54,13 @@ const fixture = () => {
   scroller.append(surface);
   document.body.append(root);
   probe.dataset.intrinsic = '100';
+  probe.dataset.height = '0';
   for (const element of [root, scroller, surface, probe]) {
     for (const key of ['clientWidth', 'offsetWidth'])
       Object.defineProperty(element, key, { value: element === probe ? 100 : 300 });
     for (const key of ['clientHeight', 'offsetHeight']) Object.defineProperty(element, key, { value: 200 });
   }
+  for (const element of [root, scroller, surface]) element.dataset.height = '200';
   const runtime = new TableRuntime();
   runtime.configure(
     createGeometryColumns([

@@ -138,7 +138,8 @@ describe('React render snapshot vs live geometry', () => {
     runtime.updateViewport({ ...VIEWPORT, scroll: 120000, left: 9000 });
     expect(runtime.getSnapshot().rows.some((item) => item.id === row.id)).toBe(false);
     expect(runtime.getSnapshot().columns.some((item) => item.id === column.id)).toBe(false);
-    expect(runtime.getRowGeometry(row.id)).toEqual(row);
+    expect(row.measurementEligible).toBe(true);
+    expect(runtime.getRowGeometry(row.id)).toEqual({ ...row, measurementEligible: false });
     expect(runtime.getColumnGeometry(column.id)?.width).toBe(column.width);
     expect(runtime.getColumnGeometry(column.id)?.displayOffset).not.toBe(column.displayOffset);
     expect(runtime.getSnapshot().rows.length * runtime.getSnapshot().columns.length).toBeLessThan(2000);

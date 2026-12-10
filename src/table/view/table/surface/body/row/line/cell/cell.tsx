@@ -35,6 +35,7 @@ const CellComponent: React.FC<IProps> = (props) => {
   const emptySubrows = Boolean(subrows) && !subrows?.entriesByColumn.get(props.column.id)?.length;
   const content = React.useRef<HTMLDivElement>(null);
   const align = environment.align(props.column.id);
+  const treeTrigger = props.row.treeExpanded === undefined ? React.Fragment : TreeTrigger;
   const wrapperClassName = cn(s.wrapper, {
     [s.separated]: props.row.index > 0,
     [s['align--center']]: align === 'center',
@@ -89,7 +90,7 @@ const CellComponent: React.FC<IProps> = (props) => {
               />
             ) : (
               <div ref={content} className={s.content}>
-                {environment.renderCell(props.row, props.column, ExpandTrigger, TreeTrigger)}
+                {environment.renderCell(props.row, props.column, ExpandTrigger, treeTrigger)}
               </div>
             ))}
         </div>

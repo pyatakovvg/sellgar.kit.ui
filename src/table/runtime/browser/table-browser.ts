@@ -11,6 +11,8 @@ import type { TableColumnGeometry, TableMeasurement } from '../types';
 import type { HeaderPlacement } from './table-presentation';
 import type { SubrowLayout } from '../subrows/subrow-layout';
 import type { SubrowEntry } from '../subrows/subrow-entry';
+import type { ScrollEnvironment } from './scroll-environment';
+import type { ExpandedContent } from './expanded-content/expanded-content';
 
 const ANCHOR_LEASES = new WeakMap<HTMLElement, { count: number; previous: string }>();
 
@@ -55,8 +57,9 @@ export class TableBrowser {
   private owner?: HTMLElement | Window;
   private header?: HTMLElement;
   private fixedProbe?: HTMLElement;
-  private parent?: TableBrowser;
-  private readonly nested = new Map<string, { root: HTMLElement; minimum: number }>();
+  private inheritedScroll?: ScrollEnvironment;
+  readonly scrollEnvironment: ScrollEnvironment = { verticalOwner: () => this.scrollOwner() };
+  private readonly expanded = new Map<string, { root: HTMLElement; content: ExpandedContent }>();
   private scale = 1;
   private cssScale = 1;
   private scaleY = 1;
@@ -89,7 +92,9 @@ export class TableBrowser {
   private frame = 0;
   private readonly contentWidths = new ContentWidths(
     () => this.schedule(),
-    (ids) => this.runtime.invalidateContentWidths(ids),
+    (ids) => {
+      if (this.runtime.invalidateContentWidths(ids)) this.schedule();
+    },
   );
 
   private readonly subrows: SubrowMeasurements;
@@ -109,12 +114,12 @@ export class TableBrowser {
     probe: HTMLElement,
     scrollHost: HTMLElement,
     internal: boolean,
-    parent?: TableBrowser,
+    inheritedScroll?: ScrollEnvironment,
   ): () => void {
     const scroller = findScrollOwner(surface, 'X');
-    if (!(scroller instanceof HTMLElement) || (!parent && !root.contains(scroller)))
+    if (!(scroller instanceof HTMLElement) || (!inheritedScroll && !root.contains(scroller)))
       throw new Error('Table requires its own horizontal scroll viewport');
-    this.parent = parent;
+    this.inheritedScroll = inheritedScroll;
     this.root = root;
     const fixedProbe = document.createElement('span');
     fixedProbe.style.cssText =
@@ -180,6 +185,7 @@ export class TableBrowser {
       this.headerSync = undefined;
       releaseContentWidths();
       unsubscribe();
+      this.presentation.invalidate();
       observer.disconnect();
       releasePosition();
       root.removeEventListener('pointermove', move);
@@ -204,7 +210,7 @@ export class TableBrowser {
       this.scroller = undefined;
       this.scrollHost = undefined;
       this.owner = undefined;
-      this.parent = undefined;
+      this.inheritedScroll = undefined;
     };
   }
 
@@ -250,27 +256,6 @@ export class TableBrowser {
       onVisible,
       options,
     );
-  }
-
-  observeNested(id: string, root: HTMLElement, runtime: TableRuntime): () => void {
-    const child = { root, minimum: runtime.getSnapshot().minimumWidth };
-    this.nested.set(id, child);
-    const unsubscribe = runtime.subscribe(() => {
-      const minimum = runtime.getSnapshot().minimumWidth;
-      if (minimum === child.minimum) return;
-      child.minimum = minimum;
-      this.schedule();
-    });
-    const observer = new ResizeObserver(() => this.schedule());
-    observer.observe(root);
-    this.schedule();
-    return () => {
-      observer.disconnect();
-      unsubscribe();
-      this.nested.delete(id);
-      this.runtime.setNestedWidth(id, undefined);
-      this.schedule();
-    };
   }
 
   attachHeaderPlacement(mount: HTMLElement, slot: HTMLElement, portal: HTMLElement): () => void {
@@ -491,13 +476,25 @@ export class TableBrowser {
     return this.contentWidths.observe(element, columnId, undefined, false);
   }
 
-  observeExpanded(element: HTMLElement, rowId: string): () => void {
-    return this.observeMeasurement(element, JSON.stringify([rowId, 'expanded']), () => ({
+  observeExpanded(element: HTMLElement, rowId: string, content: ExpandedContent): () => void {
+    const releaseHeight = this.observeMeasurement(element, JSON.stringify([rowId, 'expanded']), () => ({
       kind: 'expanded',
       rowId,
       version: this.runtime.getSnapshot().version,
       height: element.getBoundingClientRect().height / this.scaleY,
     }));
+    const expanded = { root: element, content };
+    this.expanded.set(rowId, expanded);
+    const releaseContent = content.attach(element, () => this.schedule());
+
+    return () => {
+      releaseHeight();
+      releaseContent();
+      if (this.expanded.get(rowId) !== expanded) return;
+      this.expanded.delete(rowId);
+      this.runtime.setExpandedWidth(rowId, undefined);
+      this.schedule();
+    };
   }
 
   observeEmpty(element: HTMLElement): () => void {
@@ -556,14 +553,13 @@ export class TableBrowser {
       : elementScale(this.surface, 'Y');
     this.scaleY = themeUnit * verticalCssScale || 1;
     const rootRect = this.surface.getBoundingClientRect();
-    for (const [id, child] of this.nested) {
-      const offset = (child.root.getBoundingClientRect().left - rootRect.left) / this.scale;
-      const style = getComputedStyle(child.root);
-      const borders =
-        ((Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.borderRightWidth)) * this.cssScale) /
-        this.scale;
-      this.runtime.setNestedWidth(id, Math.max(0, offset) + borders + child.minimum);
-    }
+    const widths = Array.from(this.expanded, ([id, slot]) => ({
+      id,
+      width:
+        Math.max(0, (slot.root.getBoundingClientRect().left - rootRect.left) / this.scale) +
+        slot.content.measure(this.scale, this.cssScale),
+    }));
+    for (const { id, width } of widths) this.runtime.setExpandedWidth(id, width);
     const owner = this.scrollOwner()!;
     const ownerRect = owner instanceof HTMLElement ? innerRect(owner) : undefined;
     let left = ownerRect?.left ?? 0;
@@ -593,24 +589,26 @@ export class TableBrowser {
     top = Math.max(0, top) + this.probe.getBoundingClientRect().height;
     bottom = Math.min(bottom, window.innerHeight);
     this.clipHeader(left, top, right, bottom);
-    const parentViewport = this.parent?.runtime.getSnapshot().viewport;
-    const parentLeft = this.parent?.surface?.getBoundingClientRect().left ?? rootRect.left;
     const rightInset =
       (this.root.getBoundingClientRect().right -
         (this.scrollHost?.getBoundingClientRect().right ?? this.root.getBoundingClientRect().right)) /
       this.scale;
-    const available = parentViewport
+    const available = this.inheritedScroll
       ? Math.max(
           0,
-          (parentViewport.available ?? parentViewport.container) -
-            Math.max(0, (rootRect.left - parentLeft) / this.scale) -
+          (this.scroller.clientWidth * this.cssScale) / this.scale -
+            Math.max(
+              0,
+              (rootRect.left - scrollerRect.left + this.scroller.scrollLeft * this.scrollerCssScale) / this.scale,
+            ) -
             rightInset,
         )
       : undefined;
     const previousLeft = previous.left;
     const nextLeft = (left - rootRect.left) / this.scale;
     const viewport = {
-      container: ((this.parent ? this.root.clientWidth : this.scroller.clientWidth) * this.cssScale) / this.scale,
+      container:
+        ((this.inheritedScroll ? this.root.clientWidth : this.scroller.clientWidth) * this.cssScale) / this.scale,
       available,
       width: Math.max(0, right - left) / this.scale,
       height: Math.max(0, bottom - top) / this.scaleY,
@@ -643,7 +641,7 @@ export class TableBrowser {
   }
 
   private scrollOwner(): HTMLElement | Window | undefined {
-    return this.parent?.scrollOwner() ?? this.owner;
+    return this.inheritedScroll?.verticalOwner() ?? this.owner;
   }
 
   private beginColumnResize(column: TableColumnGeometry, x: number): boolean {

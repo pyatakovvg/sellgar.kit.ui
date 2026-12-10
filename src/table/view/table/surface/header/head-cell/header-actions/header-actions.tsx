@@ -17,10 +17,20 @@ export const HeaderActions: React.FC = () => {
   return (
     <div className={s.wrapper} data-table-header-control="true">
       <Popover open={open} onOpenChange={setOpen} placement="bottom-end">
-        <Popover.Trigger role="button" ariaLabel={`Действия с колонкой ${column.index + 1}`} tabIndex={0}>
-          <span className={s.trigger}>
+        <Popover.Trigger>
+          <button
+            type="button"
+            className={s.trigger}
+            aria-label={`Действия с колонкой ${column.index + 1}`}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            onKeyDown={(event) => {
+              // Native button activation emits the click consumed by Popover.Trigger.
+              if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+            }}
+          >
             <More2FillIcon />
-          </span>
+          </button>
         </Popover.Trigger>
         <Popover.Content>
           <div className={s.content} role="group" aria-label="Действия с колонкой">

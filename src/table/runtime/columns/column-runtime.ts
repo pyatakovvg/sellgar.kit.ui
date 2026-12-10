@@ -46,15 +46,16 @@ const EMPTY_LAYOUT: Layout = { base: [], widths: [], total: 0, overflow: 0, unde
 
 export class ColumnRuntime {
   private columns: GeometryColumn[] = [];
+  private input: GeometryColumn[] = [];
+  private inheritedWidths: ReadonlyMap<string, number> = new Map();
   private declarations = new Map<string, GeometryColumn>();
   private layout: Layout = EMPTY_LAYOUT;
   private geometry?: TableLayout;
   private pins = new Map<string, PinColumn>();
-  private readonly initialPinWidths = new Map<string, number>();
   private anchor?: LayoutAnchor;
   private centerAnchor?: LayoutAnchor;
   private operation?: ResizeOperation;
-  private readonly nestedWidths = new Map<string, number>();
+  private readonly expandedWidths = new Map<string, number>();
   private viewport: TableViewport;
   private options: TableRuntimeOptions;
   private schema = '';
@@ -69,8 +70,8 @@ export class ColumnRuntime {
   private sampleRowIds = new Set<string>();
   private sampleKey = '';
   private readonly sampleProgress = new Map<string, Set<string>>();
-  private declaredResetPending = false;
   private contentEpochValue = 0;
+  private contentResetPending = false;
 
   constructor(viewport: TableViewport, options: TableRuntimeOptions) {
     this.viewport = viewport;
@@ -78,8 +79,25 @@ export class ColumnRuntime {
   }
 
   configure(input: GeometryColumn[], options: TableRuntimeOptions): void {
+    this.input = input;
     const columns: GeometryColumn[] = [
-      ...input,
+      ...input.map((column) => {
+        const width = this.inheritedWidths.get(column.id);
+        return width === undefined
+          ? column
+          : {
+              ...column,
+              mode: 'fixed' as const,
+              width,
+              declaredWidth: width,
+              floor: width,
+              max: width,
+              resizable: false,
+              measureContent: false,
+              resizeFloor: undefined,
+              manual: undefined,
+            };
+      }),
       {
         id: TABLE_COMPENSATOR_COLUMN_ID,
         mode: 'auto',
@@ -92,10 +110,11 @@ export class ColumnRuntime {
       },
     ];
     const schema = JSON.stringify(
-      columns.map(({ id, mode, width, floor, max, pin, measureContent, resizeFloor }) => [
+      columns.map(({ id, mode, width, declaredWidth, floor, max, pin, measureContent, resizeFloor }) => [
         id,
         mode,
         width,
+        declaredWidth,
         floor,
         String(max),
         pin,
@@ -113,28 +132,41 @@ export class ColumnRuntime {
       const retainedMeasurements = new Set<string>();
       this.columns = columns.map((column) => {
         const previous = this.declarations.get(column.id);
-        const sameSize =
+        const state = old.get(column.id);
+        if (previous?.measureContent && column.measureContent) retainedMeasurements.add(column.id);
+        const sameSource =
           previous &&
+          state &&
           previous.mode === column.mode &&
-          previous.width === column.width &&
-          previous.floor === column.floor &&
-          previous.max === column.max &&
-          previous.measureContent === column.measureContent &&
-          previous.resizeFloor === column.resizeFloor;
-        if (sameSize) retainedMeasurements.add(column.id);
+          (previous.declaredWidth ?? previous.width) === (column.declaredWidth ?? column.width) &&
+          previous.pin === column.pin;
+        if (!sameSource) return { ...column };
+
+        const next = { ...column, floor: clamp(state.floor, column.floor, column.max) };
+        if (state.manual !== undefined) {
+          next.manual = clamp(state.manual, resizeMinimum(column), column.max);
+          if (column.mode === 'fixed') next.width = next.manual;
+        }
+
         const pin = this.pins.get(column.id);
-        if (sameSize && pin && pin.side === column.pin) retainedPins.set(column.id, pin);
-        return sameSize
-          ? { ...old.get(column.id)!, pin: column.pin, resizable: column.resizable === true }
-          : { ...column };
+        if (pin && pin.side === column.pin) {
+          const minimum = resizeMinimum(column);
+          retainedPins.set(column.id, {
+            ...pin,
+            width: clamp(pin.width, minimum, column.max),
+            minWidth: minimum,
+            maxWidth: column.max,
+          });
+        }
+        return next;
       });
       this.pins = retainedPins;
-      for (const id of this.initialPinWidths.keys()) if (!retainedPins.has(id)) this.initialPinWidths.delete(id);
       this.declarations = new Map(columns.map((column) => [column.id, { ...column }]));
       for (const id of this.contentWidths.keys()) if (!retainedMeasurements.has(id)) this.contentWidths.delete(id);
       for (const id of this.sampledRows.keys()) if (!retainedMeasurements.has(id)) this.sampledRows.delete(id);
       for (const id of this.measuredHeaders) if (!retainedMeasurements.has(id)) this.measuredHeaders.delete(id);
       for (const id of this.sampleProgress.keys()) if (!retainedMeasurements.has(id)) this.sampleProgress.delete(id);
+      this.contentResetPending = true;
       this.contentEpochValue++;
       this.applyContentFloors();
       this.anchor = undefined;
@@ -154,6 +186,17 @@ export class ColumnRuntime {
     if (!this.operation) this.reflow();
   }
 
+  setInheritedWidths(widths: ReadonlyMap<string, number>): boolean {
+    if (
+      widths.size === this.inheritedWidths.size &&
+      [...widths].every(([id, width]) => this.inheritedWidths.get(id) === width)
+    )
+      return false;
+    this.inheritedWidths = new Map(widths);
+    this.configure(this.input, this.options);
+    return true;
+  }
+
   updateViewport(viewport: TableViewport): void {
     const previous = this.viewport;
     this.viewport = viewport;
@@ -165,15 +208,19 @@ export class ColumnRuntime {
       this.reflow();
   }
 
-  setNestedWidth(id: string, width: number | undefined): boolean {
+  setExpandedWidth(id: string, width: number | undefined): boolean {
     if (width !== undefined && (!Number.isFinite(width) || width < 0))
-      throw new RangeError('Nested table width must be finite and non-negative.');
-    if (this.nestedWidths.get(id) === width) return false;
+      throw new RangeError('Expanded content width must be finite and non-negative.');
+    if (this.expandedWidths.get(id) === width) return false;
     const before = [this.layoutContainer(), this.resizeContainer()];
-    if (width === undefined) this.nestedWidths.delete(id);
-    else this.nestedWidths.set(id, width);
+    if (width === undefined) this.expandedWidths.delete(id);
+    else this.expandedWidths.set(id, width);
     if (!this.operation || before[0] !== this.layoutContainer() || before[1] !== this.resizeContainer()) this.reflow();
     return true;
+  }
+
+  get hasInheritedWidths(): boolean {
+    return this.input.some((column) => this.inheritedWidths.has(column.id));
   }
 
   get dragging(): boolean {
@@ -188,15 +235,17 @@ export class ColumnRuntime {
     return this.contentEpochValue;
   }
 
-  resetContentWidths(retainCommittedLayout = false): void {
+  resetContentWidths(retainCommittedLayout = true): void {
+    if (!retainCommittedLayout && this.operation) this.cancelResize();
     this.contentWidths.clear();
     this.sampledRows.clear();
     this.measuredHeaders.clear();
     this.sampleProgress.clear();
+    this.contentResetPending = true;
     this.contentEpochValue++;
-    // Data replacement retains geometry; explicit reset keeps its existing contract.
-    this.declaredResetPending = !retainCommittedLayout;
-    if (!this.operation && this.applyContentFloors()) this.reflow();
+    // Keep the one committed geometry until fresh source coverage can replace it.
+    // The fresh observation map is empty; old floors are never folded into its max.
+    if (!retainCommittedLayout && this.applyContentFloors(true)) this.reflow();
   }
 
   invalidateContentWidths(ids: readonly string[]): boolean {
@@ -216,6 +265,7 @@ export class ColumnRuntime {
       this.sampleProgress.delete(id);
     }
     this.contentEpochValue++;
+    this.contentResetPending = true;
     return true;
   }
 
@@ -233,7 +283,7 @@ export class ColumnRuntime {
         if (!column.measureContent || column.max === 0 || normal.has(column.id)) return false;
         const sampled = this.sampledRows.get(column.id);
         return (
-          !this.measuredHeaders.has(column.id) ||
+          (this.options.hasHeader !== false && !this.measuredHeaders.has(column.id)) ||
           sampled === undefined ||
           (sampled !== key && (this.contentWidths.get(column.id) ?? 0) === 0 && column.manual === undefined)
         );
@@ -251,6 +301,13 @@ export class ColumnRuntime {
 
   commitContentWidths(entries: readonly { columnId: string; width: number; rowId?: string }[], epoch: number): void {
     if (epoch !== this.contentEpochValue) return;
+    const seedsBefore = new Set(
+      this.columns
+        .filter(
+          (c) => (this.options.hasHeader === false || this.measuredHeaders.has(c.id)) && this.sampledRows.has(c.id),
+        )
+        .map((c) => c.id),
+    );
     for (const { columnId, width, rowId } of entries) {
       if (!Number.isFinite(width) || width < 0) throw new RangeError('Content widths must be finite and non-negative.');
       if (this.declarations.get(columnId)?.measureContent !== true) continue;
@@ -266,31 +323,54 @@ export class ColumnRuntime {
       }
       this.contentWidths.set(columnId, Math.max(this.contentWidths.get(columnId) ?? 0, width));
     }
-    if (!this.operation && this.applyContentFloors()) this.reflow();
+    if (!this.operation) {
+      const floorsChanged = this.applyContentFloors();
+      const seedChanged = this.columns.some(
+        (c) =>
+          !seedsBefore.has(c.id) &&
+          (this.options.hasHeader === false || this.measuredHeaders.has(c.id)) &&
+          this.sampledRows.has(c.id),
+      );
+      if (floorsChanged || seedChanged) this.reflow();
+    }
   }
 
-  private applyContentFloors(): boolean {
+  private applyContentFloors(forceDeclared = false): boolean {
     let changed = false;
     for (const column of this.columns) {
       const declared = this.declarations.get(column.id)!;
       const measured = this.contentWidths.get(column.id);
+      const fresh =
+        (this.options.hasHeader === false || this.measuredHeaders.has(column.id)) && this.sampledRows.has(column.id);
+      if (!forceDeclared && this.contentResetPending && declared.measureContent && declared.max !== 0 && !fresh)
+        continue;
       const floor =
         declared.measureContent && measured !== undefined
           ? Math.max(declared.floor, Math.min(measured, declared.max))
           : declared.floor;
-      if (!this.declaredResetPending && measured === undefined) continue;
+      if (!forceDeclared && !this.contentResetPending && measured === undefined) continue;
       if (Math.abs(column.floor - floor) < 1e-7) continue;
       column.floor = floor;
       if (column.mode === 'fixed') column.width = Math.max(column.width, floor);
       const pin = this.pins.get(column.id);
       if (pin) {
         const minimum = resizeMinimum(column);
-        const width = column.manual === undefined ? Math.max(pin.width, floor) : Math.max(pin.width, minimum);
+        const width = clamp(pin.width, minimum, column.max);
         this.pins.set(column.id, { ...pin, minWidth: minimum, width });
       }
       changed = true;
     }
-    this.declaredResetPending = false;
+    this.contentResetPending =
+      this.contentResetPending &&
+      this.columns.some(
+        (column) =>
+          column.measureContent &&
+          column.max !== 0 &&
+          !(
+            (this.options.hasHeader === false || this.measuredHeaders.has(column.id)) &&
+            this.sampledRows.has(column.id)
+          ),
+      );
     return changed;
   }
 
@@ -336,9 +416,13 @@ export class ColumnRuntime {
 
   minimumWidth(): number {
     const columns = this.workingColumns();
+    const anchor = this.currentAnchor();
     let own = columns.reduce(
-      (sum, column) =>
-        sum + (column.mode === 'fixed' ? column.width : Math.max(automaticMinimum(column), column.manual ?? 0)),
+      (sum, column, index) =>
+        sum +
+        (column.mode === 'fixed'
+          ? column.width
+          : Math.max(automaticMinimum(column, anchor?.bases[index]), column.manual ?? 0)),
       0,
     );
     if (
@@ -348,7 +432,7 @@ export class ColumnRuntime {
     ) {
       own = Math.max(own, automatic(columns, this.resizeContainer(), this.currentAnchor()).total);
     }
-    return Math.max(own + (this.geometry?.pins.totalWidth ?? 0), 0, ...this.nestedWidths.values());
+    return Math.max(own + (this.geometry?.pins.totalWidth ?? 0), 0, ...this.expandedWidths.values());
   }
 
   visibleColumns(): TableColumnGeometry[] {
@@ -434,16 +518,14 @@ export class ColumnRuntime {
     if (this.failure || this.operation) return false;
     const source = this.columns.find((column) => column.id === id);
     if (!source || source.resizable !== true) return false;
-    const pin = this.geometry ? this.pins.get(id) : undefined;
+    const pin = this.pins.get(id);
     if (pin) {
-      const initial = this.initialPinWidths.get(id);
-      if (initial === undefined) return false;
-      const target = source.mode === 'auto' ? Math.max(initial, source.floor) : initial;
-      const edge = pin.side === 'right' ? 'left' : 'right';
-      if (!this.beginPinResize(id, 0, edge)) return false;
-      this.moveResize((target - pin.width) * (edge === 'left' ? -1 : 1));
-      this.finishResize();
+      const target =
+        source.mode === 'fixed' ? this.declarations.get(id)!.width : this.pinSeed().base[this.columns.indexOf(source)];
+      const bounds = this.geometry ? this.pinBounds(id) : { min: resizeMinimum(source), max: source.max };
+      this.pins.set(id, { ...pin, width: clamp(target, bounds.min, bounds.max) });
       delete source.manual;
+      this.reflow();
       return true;
     }
     const working = this.workingColumns();
@@ -457,10 +539,13 @@ export class ColumnRuntime {
       return true;
     }
     const target = this.declarations.get(id)!.width;
-    const width = this.layout.widths[index];
-    if (!this.beginResize(id, 0)) return false;
-    this.moveResize(target - width);
-    this.finishResize();
+    const next = resize(working, this.layout, this.resizeContainer(), index, target);
+    this.applyResize(next);
+    delete this.columns.find((column) => column.id === id)!.manual;
+    const anchor = { container: this.resizeContainer(), bases: next.layout.base.slice() };
+    if (this.geometry) this.centerAnchor = anchor;
+    else this.anchor = anchor;
+    this.reflow();
     return true;
   }
 
@@ -505,8 +590,6 @@ export class ColumnRuntime {
       this.pins = new Map(next.columns.map((column) => [column.id, column]));
       try {
         this.calculate();
-        const source = this.columns.find((column) => column.id === operation.id)!;
-        if (source.resizeFloor !== undefined) source.manual = this.pins.get(operation.id)!.width;
       } catch (error) {
         // Reject a request that cannot produce a valid center; retain the last valid geometry.
         this.pins = previous;
@@ -514,18 +597,28 @@ export class ColumnRuntime {
       }
       return;
     }
-    const working = checkpoint.columns.filter((column) => !checkpoint.pinned || !column.pin);
+    const working = checkpoint.pinned
+      ? checkpoint.columns.filter((column) => !column.pin)
+      : this.suspendedColumns(checkpoint.columns, new Map(checkpoint.pins.map((pin) => [pin.id, pin])));
     const index = working.findIndex((column) => column.id === operation.id);
     if (Math.abs(x - operation.startX) < 1e-7) {
-      this.columns = checkpoint.columns.map((column) => ({ ...column }));
+      this.restore(checkpoint);
       this.applyCenter(checkpoint.layout);
       return;
     }
     const bounds = resizeBounds(working, checkpoint.layout, this.resizeContainer(), index);
     const requested = clamp(operation.startWidth + x - operation.startX, bounds.min, bounds.max);
     const next = resize(working, checkpoint.layout, this.resizeContainer(), index, requested);
+    this.applyResize(next);
+  }
+
+  private applyResize(next: { columns: GeometryColumn[]; layout: Layout }): void {
     const byId = new Map(next.columns.map((column) => [column.id, column]));
-    this.columns = this.columns.map((column) => byId.get(column.id) ?? column);
+    next.columns.forEach((column, index) => {
+      const pin = this.pins.get(column.id);
+      if (pin) this.pins.set(column.id, { ...pin, width: next.layout.widths[index] });
+    });
+    this.columns = this.columns.map((column) => (this.pins.has(column.id) ? column : (byId.get(column.id) ?? column)));
     this.applyCenter(next.layout);
   }
 
@@ -538,6 +631,7 @@ export class ColumnRuntime {
     if (
       operation.kind === 'center' &&
       ((column.mode === 'fixed' && column.width !== before.width) ||
+        column.manual !== before.manual ||
         this.layout.base.some((width, index) => Math.abs(width - operation.rollback.layout.base[index]) > 1e-7))
     ) {
       const anchor = { container: this.resizeContainer(), bases: this.layout.base.slice() };
@@ -547,7 +641,8 @@ export class ColumnRuntime {
         this.centerAnchor = undefined;
       }
     }
-    if (this.applyContentFloors()) this.reflow();
+    this.applyContentFloors();
+    this.reflow();
   }
 
   cancelResize(): void {
@@ -558,7 +653,8 @@ export class ColumnRuntime {
     if (operation.rollback.container === this.resizeContainer() && operation.rollback.pinned === Boolean(this.geometry))
       this.applyCenter(operation.rollback.layout);
     else this.reflow();
-    if (this.applyContentFloors()) this.reflow();
+    this.applyContentFloors();
+    this.reflow();
   }
 
   rebaseResize(x: number): void {
@@ -600,17 +696,30 @@ export class ColumnRuntime {
   }
 
   private workingColumns(): GeometryColumn[] {
-    return this.geometry ? this.columns.filter((column) => !column.pin) : this.columns;
+    return this.geometry ? this.columns.filter((column) => !column.pin) : this.suspendedColumns();
+  }
+
+  private suspendedColumns(
+    columns: GeometryColumn[] = this.columns,
+    pins: ReadonlyMap<string, PinColumn> = this.pins,
+  ): GeometryColumn[] {
+    // Pin widths remain authoritative while their sticky presentation is suspended.
+    if (!pins.size) return columns;
+    return columns.map((column) => {
+      const width = pins.get(column.id)?.width;
+      if (width === undefined) return column;
+      return column.mode === 'fixed' ? { ...column, width } : { ...column, manual: width };
+    });
   }
 
   private layoutContainer(): number {
-    return Math.max(this.viewport.container, 0, ...this.nestedWidths.values());
+    return Math.max(this.viewport.container, 0, ...this.expandedWidths.values());
   }
 
   private resizeContainer(): number {
     return this.geometry
       ? this.geometry.center.availableWidth
-      : Math.max(this.viewport.available ?? this.viewport.container, 0, ...this.nestedWidths.values());
+      : Math.max(this.viewport.available ?? this.viewport.container, 0, ...this.expandedWidths.values());
   }
 
   private get reserve(): number {
@@ -660,8 +769,19 @@ export class ColumnRuntime {
     }
   }
 
+  private pinSeed(): Layout {
+    return automatic(
+      this.columns.map((column) =>
+        column.pin ? { ...column, manual: undefined, width: this.declarations.get(column.id)!.width } : column,
+      ),
+      Math.max(this.viewport.available ?? this.viewport.container, 0),
+    );
+  }
+
   private preparePins(): boolean {
     if (!this.hasPins()) return false;
+    // A captured ordinary handle keeps its coordinate system until the drag ends.
+    if (this.operation?.kind === 'center' && !this.operation.working.pinned) return false;
     const reserve = this.reserve;
     if (!Number.isFinite(reserve) || reserve < 0)
       throw new RangeError('Pinned columns require a finite non-negative center reserve.');
@@ -670,8 +790,17 @@ export class ColumnRuntime {
     try {
       pinLayout([...this.pins.values()], viewport);
       const missing = this.columns.filter((column) => column.pin && !this.pins.has(column.id));
+      const needsAutomaticSeed = missing.some((column) => column.mode === 'auto');
+      const automaticSeedReady = this.columns.every(
+        (column) =>
+          !column.measureContent ||
+          column.max === 0 ||
+          ((this.options.hasHeader === false || this.measuredHeaders.has(column.id)) &&
+            this.sampledRows.has(column.id)),
+      );
+      if (needsAutomaticSeed && !automaticSeedReady) return false;
       if (missing.length) {
-        const initial = automatic(this.columns, Math.max(this.viewport.available ?? this.viewport.container, 0));
+        const initial = this.pinSeed();
         const bases = new Map(this.columns.map((column, index) => [column.id, initial.base[index]]));
         const next = initializePins(
           [...this.pins.values()],
@@ -688,7 +817,6 @@ export class ColumnRuntime {
           })),
         );
         this.pins = new Map(next.columns.map((column) => [column.id, column]));
-        missing.forEach((column) => this.initialPinWidths.set(column.id, this.pins.get(column.id)!.width));
       }
       return true;
     } catch (error) {
@@ -723,10 +851,11 @@ export class ColumnRuntime {
     } else {
       const anchor = this.currentAnchor(false);
       this.geometry = undefined;
+      const columns = this.suspendedColumns();
       this.install(
         this.viewport.available === undefined
-          ? automatic(this.columns, this.layoutContainer(), anchor)
-          : sharedLayout(this.columns, this.layoutContainer(), this.resizeContainer(), anchor),
+          ? automatic(columns, this.layoutContainer(), anchor)
+          : sharedLayout(columns, this.layoutContainer(), this.resizeContainer(), anchor),
       );
     }
     this.failure = undefined;

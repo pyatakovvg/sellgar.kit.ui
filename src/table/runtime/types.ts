@@ -8,6 +8,7 @@ export interface TableRuntimeOptions {
   readonly overscan: number;
   readonly virtual: boolean;
   readonly sticky: boolean;
+  readonly hasHeader?: boolean;
   readonly expansion?: boolean;
   readonly subrows?: boolean;
   readonly tree?: { readonly nodes: readonly TreeNode[]; readonly defaultExpanded?: boolean };
@@ -58,6 +59,7 @@ export interface TableRowGeometry {
   readonly contentHeight: number;
   readonly expanded: boolean;
   readonly treeExpanded?: boolean;
+  readonly measurementEligible?: boolean;
 }
 
 export interface TableRenderSnapshot {
@@ -84,6 +86,8 @@ export interface TableSnapshot {
   readonly columnCount: number;
   readonly total: number;
   readonly minimumWidth: number;
+  /** CSS intrinsic sizing override for externally constrained column layouts. */
+  readonly intrinsicWidth?: number;
   readonly contentEpoch: number;
   readonly bodyHeight: number;
   readonly headerHeight: number;

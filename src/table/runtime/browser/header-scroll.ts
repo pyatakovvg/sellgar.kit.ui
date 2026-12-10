@@ -27,7 +27,10 @@ export class HeaderScroll {
 
     const visible = new Set(
       Array.from(header.children).filter(
-        (cell): cell is HTMLElement => cell instanceof HTMLElement && cell.dataset.columnRegion === 'center',
+        (cell): cell is HTMLElement =>
+          cell instanceof HTMLElement &&
+          cell.dataset.columnRegion === 'center' &&
+          !cell.hasAttribute('data-table-measurement'),
       ),
     );
     for (const [cell, animation] of this.cells) {

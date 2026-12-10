@@ -185,7 +185,13 @@ describe('Subrow mounted measurements', () => {
     runtime.configure(columns, ['root'], [], OPTIONS);
     runtime.updateViewport({ ...runtime.getSnapshot().viewport, container: 200, width: 200 });
     const before = runtime.getSnapshot().contentEpoch;
-    runtime.commitContentWidths([{ columnId: 'price', width: 500 }], before);
+    runtime.commitContentWidths(
+      [
+        { columnId: 'price', width: 500 },
+        { columnId: 'price', width: 500, rowId: 'root' },
+      ],
+      before,
+    );
     expect(runtime.getColumnGeometry('price')!.width).toBe(500);
 
     data.items.pop();
@@ -193,8 +199,14 @@ describe('Subrow mounted measurements', () => {
     expect(changed).not.toBe(layout);
     releases.push(measurements.observeLine(line, changed));
     expect(runtime.getSnapshot().contentEpoch).toBe(before + 1);
-    expect(runtime.getColumnGeometry('price')!.width).toBe(20);
-    runtime.commitContentWidths([{ columnId: 'price', width: 60 }], runtime.getSnapshot().contentEpoch);
+    expect(runtime.getColumnGeometry('price')!.width).toBe(500);
+    runtime.commitContentWidths(
+      [
+        { columnId: 'price', width: 60 },
+        { columnId: 'price', width: 60, rowId: 'root' },
+      ],
+      runtime.getSnapshot().contentEpoch,
+    );
     expect(runtime.getColumnGeometry('price')!.width).toBe(60);
   });
 

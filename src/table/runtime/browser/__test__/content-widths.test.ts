@@ -45,13 +45,14 @@ const source = (root: HTMLElement, width: number) => {
 };
 
 describe('Mounted content width reader', () => {
-  it('skips columns with explicit minima before cloning or measuring', () => {
+  it('skips columns outside the current measurement set', () => {
     const { root, widths } = setup();
     const element = source(root, 240);
     widths.observe(element, 'price');
-    const clone = vi.spyOn(element, 'cloneNode');
+    const read = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    read.mockClear();
     expect(widths.measure(1, 1, new Set())).toEqual([]);
-    expect(clone).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
     expect(widths.measure(2, 1, new Set(['price']))).toEqual([{ columnId: 'price', width: 240 }]);
   });
 
@@ -123,16 +124,18 @@ describe('Mounted content width reader', () => {
     widths.observe(first, 'first');
     await Promise.resolve();
     widths.measure(1, 1, new Set(['first', 'second']));
-    const clone = vi.spyOn(first, 'cloneNode');
+    const read = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    read.mockClear();
     const second = source(root, 200);
     widths.observe(second, 'second');
     await Promise.resolve();
     expect(widths.measure(1, 1, new Set(['first', 'second']))).toEqual([{ columnId: 'second', width: 200 }]);
-    expect(clone).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockClear();
     first.firstChild!.textContent = 'Changed content';
     await Promise.resolve();
     expect(widths.measure(1, 1, new Set(['first', 'second']))).toEqual([{ columnId: 'first', width: 180 }]);
-    expect(clone).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('invalidates only the source of a loaded image and remeasures all on an epoch change', async () => {

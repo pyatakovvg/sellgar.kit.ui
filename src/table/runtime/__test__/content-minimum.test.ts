@@ -29,8 +29,21 @@ const create = (schema = columns) => {
   runtime.finishResize();
   return runtime;
 };
-const measure = (runtime: TableRuntime, width: number) =>
-  runtime.commitContentWidths([{ columnId: 'price', width }], runtime.getSnapshot().contentEpoch);
+const measureColumn = (runtime: TableRuntime, columnId: string, width: number) => {
+  const state = runtime.getSnapshot();
+  // Other columns in this fixture have empty headers and body content.
+  const entries = [...runtime.contentColumnIds()].flatMap((id) => {
+    const measuredWidth = id === columnId ? width : 0;
+    return [
+      { columnId: id, width: measuredWidth },
+      ...state.rows
+        .filter((row) => row.measurementEligible)
+        .map((row) => ({ columnId: id, width: measuredWidth, rowId: row.id })),
+    ];
+  });
+  runtime.commitContentWidths(entries, state.contentEpoch);
+};
+const measure = (runtime: TableRuntime, width: number) => measureColumn(runtime, 'price', width);
 const shrink = (runtime: TableRuntime) => {
   expect(runtime.beginResize('price', 0)).toBe(true);
   runtime.moveResize(-10000);
@@ -144,8 +157,7 @@ describe('Auto content minimum and overflow', () => {
     });
     return runtime;
   };
-  const measureBalance = (runtime: TableRuntime, width: number) =>
-    runtime.commitContentWidths([{ columnId: 'balance', width }], runtime.getSnapshot().contentEpoch);
+  const measureBalance = (runtime: TableRuntime, width: number) => measureColumn(runtime, 'balance', width);
 
   it('grows beyond the initial auto share and overflows the viewport when content requires it', () => {
     const runtime = createAutomatic();
@@ -155,7 +167,7 @@ describe('Auto content minimum and overflow', () => {
     expect(runtime.getSnapshot().total).toBeGreaterThan(300);
   });
 
-  it.each([0, 100])('measures content above explicit minimum %s', (minimum) => {
+  it.each([40, 100])('measures content above explicit minimum %s', (minimum) => {
     const runtime = createAutomatic(minimum);
     measureBalance(runtime, 140);
     expect(runtime.getSnapshot().widths[1]).toBeGreaterThanOrEqual(140);
@@ -190,7 +202,7 @@ describe('Declared column widths', () => {
     ]);
 
   it.each([
-    { width: 0, minimum: undefined, maximum: undefined, expected: 0 },
+    { width: 40, minimum: undefined, maximum: undefined, expected: 40 },
     { width: 120, minimum: undefined, maximum: undefined, expected: 120 },
     { width: 120, minimum: 160, maximum: undefined, expected: 160 },
     { width: 120, minimum: undefined, maximum: 80, expected: 80 },
@@ -207,10 +219,10 @@ describe('Declared column widths', () => {
   });
 
   it.each([
-    { minimum: undefined, expected: 120 },
-    { minimum: 0, expected: 0 },
+    { minimum: undefined, expected: 40 },
+    { minimum: 60, expected: 60 },
     { minimum: 40, expected: 40 },
-  ])('uses the declared width as the resize minimum unless minWidth is $minimum', (sample) => {
+  ])('uses the current minimum independently of the initial width: minWidth=$minimum', (sample) => {
     const runtime = create(definitions(120, sample.minimum));
     measure(runtime, 5000);
     expect(shrink(runtime)).toBe(sample.expected);
@@ -228,35 +240,56 @@ describe('Declared column widths', () => {
     expect(runtime.getSnapshot().widths[1]).toBe(120);
   });
 
-  it.each([0, 120])('sizes auto from content but allows resizing down to explicit minWidth %s', (minimum) => {
+  it.each([undefined, 40, 120])('sizes auto from content but allows resizing down to minWidth %s', (minimum) => {
     const schema = definitions(undefined, minimum);
     const runtime = create(schema);
     measure(runtime, 5000);
     expect(runtime.getSnapshot().widths[1]).toBeGreaterThanOrEqual(5000);
-    expect(shrink(runtime)).toBe(minimum);
+    expect(shrink(runtime)).toBe(minimum ?? 40);
     runtime.configure(schema, ['row'], [], options);
-    expect(runtime.getSnapshot().widths[1]).toBe(minimum);
+    expect(runtime.getSnapshot().widths[1]).toBe(minimum ?? 40);
     measure(runtime, 9000);
-    expect(runtime.getSnapshot().widths[1]).toBe(minimum);
+    expect(runtime.getSnapshot().widths[1]).toBe(minimum ?? 40);
     runtime.resetColumnWidth('price');
     expect(runtime.getSnapshot().widths[1]).toBeGreaterThanOrEqual(9000);
   });
 
-  it('restores automatic sizing when resize is cancelled', () => {
-    const runtime = create(definitions(undefined, 120));
+  it('allows shrinking an auto column with only maxWidth and preserves its manual width', () => {
+    const schema = definitions(undefined, undefined, 180);
+    const runtime = create(schema);
+    measure(runtime, 500);
+    expect(runtime.getColumnWidth('price')).toBe(180);
+    expect(runtime.beginResize('price', 0)).toBe(true);
+    runtime.moveResize(-80);
+    runtime.finishResize();
+    expect(runtime.getColumnWidth('price')).toBe(100);
+    runtime.configure(schema, ['row'], [], options);
+    measure(runtime, 900);
+    expect(runtime.getColumnWidth('price')).toBe(100);
+    runtime.resetColumnWidth('price');
+    expect(runtime.getColumnWidth('price')).toBe(180);
+  });
+
+  it.each([undefined, 120])('restores automatic sizing after cancelled resize with minWidth %s', (minimum) => {
+    const runtime = create(definitions(undefined, minimum));
     measure(runtime, 5000);
     const initial = runtime.getSnapshot().widths[1];
     expect(runtime.beginResize('price', 0)).toBe(true);
     runtime.moveResize(-10000);
-    expect(runtime.getSnapshot().widths[1]).toBe(120);
+    expect(runtime.getSnapshot().widths[1]).toBe(minimum ?? 40);
     runtime.cancelResize();
     expect(runtime.getSnapshot().widths[1]).toBe(initial);
     measure(runtime, 9000);
     expect(runtime.getSnapshot().widths[1]).toBeGreaterThanOrEqual(9000);
   });
 
-  it.each(['left', 'right'] as const)('allows an auto %s pin to shrink to its explicit minWidth', (side) => {
-    const schema = definitions(undefined, 120).map((column) =>
+  it.each([
+    { side: 'left' as const, minimum: undefined },
+    { side: 'right' as const, minimum: undefined },
+    { side: 'left' as const, minimum: 120 },
+    { side: 'right' as const, minimum: 120 },
+  ])('allows an auto $side pin to shrink with minWidth $minimum', ({ side, minimum }) => {
+    const schema = definitions(undefined, minimum).map((column) =>
       column.id === 'price' ? { ...column, pin: side } : column,
     );
     const runtime = create(schema);
@@ -265,9 +298,9 @@ describe('Declared column widths', () => {
     expect(runtime.beginPinResize('price', 0, side === 'left' ? 'right' : 'left')).toBe(true);
     runtime.moveResize(side === 'left' ? -1000 : 1000);
     runtime.finishResize();
-    expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBe(120);
+    expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBe(minimum ?? 40);
     measure(runtime, 500);
-    expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBe(120);
+    expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBe(minimum ?? 40);
     runtime.resetColumnWidth('price');
     expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBeGreaterThanOrEqual(500);
   });
@@ -287,6 +320,6 @@ describe('Declared column widths', () => {
     expect(runtime.beginPinResize('price', 0, side === 'left' ? 'right' : 'left')).toBe(true);
     runtime.moveResize(side === 'left' ? -1000 : 1000);
     runtime.finishResize();
-    expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBe(120);
+    expect(runtime.getSnapshot().columns.find((column) => column.id === 'price')?.width).toBe(40);
   });
 });

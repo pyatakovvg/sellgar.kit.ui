@@ -30,7 +30,7 @@
 
 ## Контракт и проверки
 
-Поведение таблицы определяется [техническим заданием](../../docs/table-layout-spec.md); открытые вопросы в нём не считать принятыми решениями.
+Контракт ширин и pin-переходов определяется [согласованной матрицей](../../docs/table-column-width-contract.md). Остальное поведение определяется [техническим заданием](../../docs/table-layout-spec.md); открытые вопросы в нём не считать принятыми решениями.
 
 При изменении exports проверять разрешение `@sellgar/kit/table`, TypeScript и Vite build. Сборка должна выпускать отдельные JavaScript entrypoint и декларации. Generated output не редактировать вручную и не включать в исходный change scope.
 
@@ -53,7 +53,7 @@
   горизонтальным sticky, а displayOffset — для pin портального Header.
   Читай локальный AGENTS геометрии.
 
-- `runtime/columns/column-runtime.ts` владеет состоянием колонок, resize и nested demand.
+- `runtime/columns/column-runtime.ts` владеет состоянием колонок, resize и требование ширины Expanded.
   TableRuntime отвечает за строки/измерения и общий snapshot. Для pin заполнение
   центра обеспечивает тот же компенсатор; reserve по умолчанию — 50 логических numbers. При нехватке бюджета pin целиком приостанавливаются
   без потери сохранённых ширин и восстанавливаются при возвращении места.
@@ -112,8 +112,7 @@
   внутри себя: nested Table независима; собственный вложенный provider разрешён.
 - Чекбоксы изолированы от row events нативным interactive guard. Состояние checked
   не используется как React key: изменение выбора не перемонтирует input.
-- Проверки алгоритмов: node --test --test-isolation=none tests/table-selection.test.ts
-  из library/sellgar.kit.ui на Node 24+. Сравнение с legacy и глубокое дерево входят в тесты.
+- Проверки алгоритмов и browser/runtime: ../../node_modules/.bin/vitest run --config vitest.table.config.ts из пакета кита. TypeScript: ../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false.
 
 - React получает стабильный render snapshot, browser — актуальный live snapshot.
   Не возвращать непрерывные scroll offsets в React-подписку. Ограниченное окно
@@ -121,7 +120,7 @@
 - TablePresentation кеширует только статическую DOM-геометрию по runtime revision
   и размерам viewport. Native scroll продолжает обновлять header/portal. После
   React commit browser.present() обязательно инвалидирует кеш для новых узлов.
-  Нейтральный nested constraint не должен порождать новое publish.
+  Нейтральный Expanded constraint не должен порождать новое publish.
 - Виртуализацию проверять быстрым нативным wheel по двум осям и со сменой направления.
   Счётчик рендеров либо screenshot после остановки не доказывают отсутствие пустот.
 
@@ -129,3 +128,20 @@
   через ограниченную measurement projection из Tiyn Kit 0.0.250. Для Subrows
   measurement entries используют root ID и не участвуют в расчёте высоты Line.
   Обычная и measurement геометрия разделены в TablePresentation; core не меняется.
+
+## Ссылки колонок
+
+- Публичный `hooks/use-column-ref.hook.ts` и тип `TableColumnRef` экспортируются из `@sellgar/kit/table` по согласованному API пользователя. Это публичный API подпакета, а не внутренний hook React view.
+- `columnRef` и `inherit` остаются в configurator/runtime; core получает только числовые fixed constraints. Нет строковых имён, React-ref мутаций при рендере или глобального реестра экземпляров.
+- `runtime/columns/reference` владеет подписками и суммой ссылок. Читать его локальный AGENTS. В обычной колонке без ссылки сохраняются прежние measurement/resize/pin contracts.
+
+## Декларации Head
+
+- Head.label обязательна и декларативно непуста; отсутствие Head у колонки допустимо.
+  Компилятор не исполняет React-компоненты внутри label.
+- configuration.hasHeader вычисляется из видимых root/Subrows колонок.
+  Хотя бы один Head включает всю сетку заголовков; при отсутствии всех Head
+  шапка/её высота/портальный слот не создаются. Служебный select сам её не включает.
+- Runtime получает только производный hasHeader. Его отсутствие в прямом
+  внутреннем вызове configure сохраняет прежнее поведение (шапка включена).
+  Без шапки очередь auto measurement не ожидает header samples.

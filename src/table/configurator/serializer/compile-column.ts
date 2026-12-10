@@ -1,10 +1,11 @@
 import React from 'react';
 
 import { compileActions } from './compile-actions';
+import { hasHeadContent } from './has-head-content';
 import { resolveColumnSize } from './resolve-column-size';
 import { visitDeclarations } from './visit-declarations';
 
-import type { TableColumnDefinition } from '../../core/column';
+import type { TableColumnConfiguration } from '../column/column-configuration';
 import type { TableActionsProps, TableActionRenderer, TableHeadProps } from '../types';
 import type { TableColumnCompilationScope } from './column-compilation-scope';
 import type { TableColumnDeclarationProps } from './column-declaration-props';
@@ -16,7 +17,7 @@ export const compileColumn = <TCellScope>(
   scope: TableColumnCompilationScope<TCellScope>,
   columnId = element.key === null ? `column:${declarationPath}` : `key:${element.key}`,
 ): {
-  column: TableColumnDefinition;
+  column: TableColumnConfiguration;
   renderers: {
     readonly header: React.ReactNode;
     readonly actions: readonly TableActionRenderer[];
@@ -54,6 +55,9 @@ export const compileColumn = <TCellScope>(
     throw new Error(`Table column "${columnId}" accepts only Head, Cell and Actions declarations.`);
   });
 
+  if (head && !hasHeadContent(head.props.label))
+    throw new Error(`Table column "${columnId}" requires a non-empty Head label.`);
+
   if (!cell) throw new Error(`Table column "${columnId}" requires a Cell declaration.`);
 
   const cellProps = cell.props;
@@ -62,6 +66,8 @@ export const compileColumn = <TCellScope>(
     column: {
       columnId,
       sourceIndex,
+      columnRef: props.columnRef,
+      inherit: props.inherit,
       width:
         typeof props.width === 'string' && /^\s*var\(\s*--numbers-/.test(props.width)
           ? resolveColumnSize(props.width, columnId, 'width')
@@ -78,7 +84,7 @@ export const compileColumn = <TCellScope>(
       sort: props.sort,
     },
     renderers: {
-      header: head?.props.label ?? null,
+      header: head?.props.label,
       actions: actions ? compileActions(actions.props) : [],
       cell: cellProps.render ?? (() => cellProps.children),
     },

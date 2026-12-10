@@ -97,6 +97,11 @@ export class TablePresentation {
     const own = (element: Element) => owns(element) && !isMeasurement(element);
     const elements = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(own);
     const empty = state.rowCount === 0 && !state.error;
+    setStyle(
+      root,
+      'contain-intrinsic-inline-size',
+      numbers(empty || state.error ? 0 : (state.intrinsicWidth ?? state.minimumWidth)),
+    );
     const floating = Boolean(!empty && placement && state.headerFloating && !state.error);
     const revision = geometry?.getGeometryRevision();
     const cached = this.content;

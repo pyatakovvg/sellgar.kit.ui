@@ -15,7 +15,16 @@ const COLUMN_FIELDS = [
   'measureContent',
   'compensator',
 ] as const;
-const ROW_FIELDS = ['id', 'index', 'top', 'height', 'contentHeight', 'expanded', 'treeExpanded'] as const;
+const ROW_FIELDS = [
+  'id',
+  'index',
+  'top',
+  'height',
+  'contentHeight',
+  'expanded',
+  'treeExpanded',
+  'measurementEligible',
+] as const;
 
 const sameColumn = (a: TableColumnGeometry, b: TableColumnGeometry): boolean =>
   COLUMN_FIELDS.every((field) => a[field] === b[field]) &&

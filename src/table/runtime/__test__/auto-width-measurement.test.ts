@@ -9,8 +9,8 @@ const create = (count = 1, minWidth?: number, subrows = false) => {
   const runtime = new TableRuntime();
   runtime.configure(
     createGeometryColumns([
-      { columnId: 'fixed', sourceIndex: 0, width: 500 },
-      ...Array.from({ length: count }, (_, index) => ({ columnId: `auto-${index}`, sourceIndex: index + 1, minWidth })),
+      ...Array.from({ length: 5 }, (_, index) => ({ columnId: `fixed-${index}`, sourceIndex: index, width: 500 })),
+      ...Array.from({ length: count }, (_, index) => ({ columnId: `auto-${index}`, sourceIndex: index + 5, minWidth })),
     ]),
     ['a', 'b'],
     [],
@@ -24,7 +24,7 @@ describe('Auto width measurement outside the virtual column window', () => {
   it.each([undefined, 0])('bootstraps an unsized column with minimum %s', (minimum) => {
     const runtime = create(1, minimum);
     const initial = runtime.getSnapshot();
-    expect(initial.widths[1]).toBe(0);
+    expect(initial.widths[5]).toBe(minimum ?? 40);
     expect(initial.columns.some((column) => column.id === 'auto-0')).toBe(false);
     expect(initial.measurementColumns?.map((column) => column.id)).toEqual(['auto-0']);
     expect(initial.measurementRowIds).toEqual(['a', 'b']);
@@ -38,7 +38,7 @@ describe('Auto width measurement outside the virtual column window', () => {
     );
     expect(runtime.getColumnWidth('auto-0')).toBe(180);
     expect(runtime.getSnapshot().measurementColumns).toEqual([]);
-    runtime.updateViewport({ ...viewport, left: 500 });
+    runtime.updateViewport({ ...viewport, left: 2500 });
     expect(runtime.getSnapshot().columns.some((column) => column.id === 'auto-0')).toBe(true);
   });
 
@@ -101,8 +101,11 @@ describe('Auto width measurement outside the virtual column window', () => {
     const epoch = runtime.getSnapshot().contentEpoch;
     runtime.commitContentWidths(
       [
-        { columnId: 'auto-0', width: 180 },
-        { columnId: 'auto-1', width: 240 },
+        ...['auto-0', 'auto-1'].flatMap((columnId, index) => [
+          { columnId, width: index ? 240 : 180 },
+          { columnId, width: index ? 240 : 180, rowId: 'a' },
+          { columnId, width: index ? 240 : 180, rowId: 'b' },
+        ]),
       ],
       epoch,
     );
@@ -117,7 +120,14 @@ describe('Auto width measurement outside the virtual column window', () => {
       options,
     );
     expect(runtime.getColumnWidth('auto-1')).toBe(240);
-    runtime.commitContentWidths([{ columnId: 'auto-0', width: 60 }], runtime.getSnapshot().contentEpoch);
+    runtime.commitContentWidths(
+      [
+        { columnId: 'auto-0', width: 60 },
+        { columnId: 'auto-0', width: 60, rowId: 'a' },
+        { columnId: 'auto-0', width: 60, rowId: 'b' },
+      ],
+      runtime.getSnapshot().contentEpoch,
+    );
     expect(runtime.getColumnWidth('auto-0')).toBe(60);
     expect(runtime.getColumnWidth('auto-1')).toBe(240);
   });

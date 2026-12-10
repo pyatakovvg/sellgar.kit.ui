@@ -66,11 +66,11 @@ describe('Column width reset', () => {
     expect(runtime.getSnapshot().total).toBe(661);
   });
 
-  it('clears a masked manual auto request so it cannot reappear after viewport shrink', () => {
+  it('preserves a manual auto width across viewport growth until reset', () => {
     const runtime = create([auto('first'), auto('last')], 1000);
     resize(runtime, 'first', 100);
     runtime.updateViewport(viewport(1400));
-    expect(runtime.getSnapshot().widths).toEqual([700, 700]);
+    expect(runtime.getSnapshot().widths).toEqual([600, 800]);
     runtime.resetColumnWidth('first');
     runtime.updateViewport(viewport(1000));
     expect(runtime.getSnapshot().widths).toEqual([500, 500]);
@@ -96,7 +96,7 @@ describe('Column width reset', () => {
     expect(runtime.getSnapshot().columns.find((column) => column.id === 'pin')?.width).toBe(160);
   });
 
-  it('restores the initialized pin width rather than an oversized declaration', () => {
+  it('restores the pin declaration within the current available budget', () => {
     const runtime = create([fixed('left', 300, 'left'), auto('name'), fixed('right', 300, 'right')], 500);
     runtime.beginPinResize('left', 0, 'right');
     runtime.moveResize(-100);
@@ -105,7 +105,7 @@ describe('Column width reset', () => {
     runtime.moveResize(100);
     runtime.finishResize();
     runtime.resetColumnWidth('left');
-    expect(runtime.getSnapshot().columns.find((column) => column.id === 'left')?.width).toBe(225);
+    expect(runtime.getSnapshot().columns.find((column) => column.id === 'left')?.width).toBe(300);
   });
 
   it('respects disabled and active-drag permissions and allows the last column', () => {

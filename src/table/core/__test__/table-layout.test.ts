@@ -43,7 +43,7 @@ describe('Table layout composition', () => {
   });
 
   it('matches sharedLayout without pin on a wider nested surface', () => {
-    const columns = [fixed('code', 200), auto('name', 100, 650)];
+    const columns = [fixed('code', 200), auto('name', 100, 650), { ...auto('compensator'), compensator: true }];
     const layout = tableLayout(columns, [], { width: 600, reserve: 50, surfaceWidth: 1200 });
     expect(layout.center.layout).toEqual(sharedLayout(columns, 1200, 600));
     expect(layout).toMatchObject({ total: 1200, overflow: 600, underfill: 0 });
@@ -110,7 +110,7 @@ describe('Table layout composition', () => {
       { id: 'right', side: 'right', width: 100 },
     ];
     const layout = tableLayout(columns, pins, VIEWPORT);
-    expect(layout.center.layout).toMatchObject({ base: [400, 500], widths: [400, 800], total: 1200, overflow: 500 });
+    expect(layout.center.layout).toMatchObject({ base: [400, 800], widths: [400, 800], total: 1200, overflow: 500 });
     expect(layout).toMatchObject({ total: 1500, overflow: 500 });
     expect(projectColumns(layout, 500).map((column) => column.displayOffset)).toEqual([0, -300, 100, 900]);
     expect(columns[2].manual).toBe(800);

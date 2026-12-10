@@ -1,8 +1,12 @@
+import { TABLE_MIN_COLUMN_WIDTH } from './column';
+
 import type { TableColumnDefinition } from './column';
 
 const validateSize = (columnId: string, name: string, value: number | undefined): void => {
-  if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
-    throw new Error(`Table column "${columnId}": ${name} must be a finite non-negative number.`);
+  if (value !== undefined && (!Number.isFinite(value) || value < TABLE_MIN_COLUMN_WIDTH)) {
+    throw new Error(
+      `Table column "${columnId}": ${name} must be a finite number greater than or equal to ${TABLE_MIN_COLUMN_WIDTH}.`,
+    );
   }
 };
 

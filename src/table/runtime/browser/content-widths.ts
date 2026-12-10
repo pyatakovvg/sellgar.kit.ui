@@ -1,7 +1,10 @@
+import { createMeasurementContent } from './measurement-content';
+
 /** Measures only mounted content; no React renderers or off-screen rows are executed. */
 export class ContentWidths {
   private root?: HTMLElement;
   private probe?: HTMLDivElement;
+  private measurementDocument?: Document;
   private resizeObserver?: ResizeObserver;
   private readonly sources = new Map<HTMLElement, { columnId: string; rowId?: string }>();
   private readonly dirty = new Set<HTMLElement>();
@@ -15,6 +18,7 @@ export class ContentWidths {
 
   attach(root: HTMLElement): () => void {
     this.root = root;
+    this.measurementDocument = root.ownerDocument.implementation.createHTMLDocument();
     const probe = document.createElement('div');
     probe.setAttribute('data-table-content-probe', 'true');
     probe.setAttribute('aria-hidden', 'true');
@@ -73,6 +77,7 @@ export class ContentWidths {
       probe.remove();
       this.root = undefined;
       this.probe = undefined;
+      this.measurementDocument = undefined;
       this.resizeObserver = undefined;
     };
   }
@@ -113,7 +118,7 @@ export class ContentWidths {
     columns: ReadonlySet<string>,
   ): { columnId: string; width: number; rowId?: string }[] {
     const probe = this.probe;
-    if (!probe || !this.root) return [];
+    if (!probe || !this.root || !this.measurementDocument) return [];
     if (this.epoch !== epoch) {
       this.epoch = epoch;
       this.sources.forEach((_, element) => this.dirty.add(element));
@@ -129,14 +134,9 @@ export class ContentWidths {
         source.closest('[data-table="geometry"]') !== this.root
       )
         continue;
-      const element = source.cloneNode(true) as HTMLElement;
+      const element = createMeasurementContent(source, this.measurementDocument);
       element.removeAttribute('data-table-measurement');
       element.querySelectorAll('[data-resize-column]').forEach((control) => control.parentElement?.remove());
-      for (const node of [element, ...element.querySelectorAll('*')]) {
-        node.removeAttribute('id');
-        node.removeAttribute('name');
-        node.removeAttribute('autofocus');
-      }
       const style = getComputedStyle(source);
       // Cell content loses its row/role ancestry in the clone probe. Preserve its
       // actual insets; the outer measurement Header uses service padding:0,

@@ -1,8 +1,9 @@
 import React from 'react';
 
-import type { TableCellRenderContext, TableColumnDefinition, TableExpandedRenderContext } from '../core/column';
+import type { TableCellRenderContext, TableExpandedRenderContext } from '../core/column';
 import type { TableProps } from './table-props';
 import type { TableSubrowsComponent } from './subrows/subrows-component';
+import type { TableColumnConfiguration } from './column/column-configuration';
 import type { TableSubrowsConfiguration } from './subrows/subrows-configuration';
 
 export interface TableData<T extends object> {
@@ -10,7 +11,7 @@ export interface TableData<T extends object> {
 }
 
 export interface TableHeadProps {
-  label?: React.ReactNode;
+  label: React.ReactNode;
 }
 
 export interface TableExpandTriggerProps {
@@ -60,7 +61,7 @@ export interface TableColumnScope<T> {
 export type TableColumnSize = number | `var(--numbers-${number})` | `var(--numbers-${number}_${number})`;
 
 export interface TableColumnProps<T> extends Omit<
-  TableColumnDefinition,
+  TableColumnConfiguration,
   'columnId' | 'sourceIndex' | 'minWidth' | 'maxWidth'
 > {
   minWidth?: TableColumnSize;
@@ -99,7 +100,8 @@ export interface TableRenderers<T> {
 }
 
 export interface TableConfiguration<T extends object> extends TableProps<T> {
-  readonly columns: readonly TableColumnDefinition[];
+  readonly hasHeader: boolean;
+  readonly columns: readonly TableColumnConfiguration[];
   readonly renderers: TableRenderers<T>;
   readonly subrows?: TableSubrowsConfiguration<T>;
 }

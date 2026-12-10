@@ -1,9 +1,6 @@
-@use '../../../styles/column-divider';
 @use '../../../styles/measurement';
 
 .wrapper {
-  @include column-divider.vertical;
-
   position: relative;
   display: flex;
   align-items: center;

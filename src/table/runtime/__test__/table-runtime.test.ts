@@ -454,22 +454,22 @@ describe('Shared horizontal extent of expanded tables', () => {
   it('fits every level to the widest expanded requirement and releases it on collapse', () => {
     const runtime = createRuntime();
     runtime.updateViewport({ ...VIEWPORT, container: 478, width: 478 });
-    runtime.setNestedWidth('variant:a', 734);
+    runtime.setExpandedWidth('variant:a', 734);
     expect(runtime.getSnapshot()).toMatchObject({ total: 734, minimumWidth: 734 });
     expect(runtime.getSnapshot().widths).toEqual([334, 400]);
     expect(runtime.getSnapshot().viewport.width).toBe(478);
-    runtime.setNestedWidth('variant:b', 900);
+    runtime.setExpandedWidth('variant:b', 900);
     expect(runtime.getSnapshot().total).toBe(900);
-    runtime.setNestedWidth('variant:b', undefined);
+    runtime.setExpandedWidth('variant:b', undefined);
     expect(runtime.getSnapshot().total).toBe(734);
-    runtime.setNestedWidth('variant:a', undefined);
+    runtime.setExpandedWidth('variant:a', undefined);
     expect(runtime.getSnapshot()).toMatchObject({ total: 600, minimumWidth: 600 });
   });
 
   it('propagates the intrinsic requirement rather than the available parent width', () => {
     const runtime = createRuntime();
     expect(runtime.getSnapshot()).toMatchObject({ total: 1000, minimumWidth: 600 });
-    runtime.setNestedWidth('child', 700);
+    runtime.setExpandedWidth('child', 700);
     expect(runtime.getSnapshot()).toMatchObject({ total: 1000, minimumWidth: 700 });
     runtime.updateViewport({ ...VIEWPORT, container: 1200, width: 478, left: 500 });
     expect(runtime.getSnapshot()).toMatchObject({ total: 1200, minimumWidth: 700 });
@@ -536,11 +536,11 @@ describe('Geometry error recovery', () => {
       OPTIONS,
     );
     runtime.updateViewport({ ...VIEWPORT, container: 500, width: 500 });
-    runtime.setNestedWidth('child', 800);
+    runtime.setExpandedWidth('child', 800);
     expect(runtime.getSnapshot()).toMatchObject({ error: undefined, total: 800, widths: [400, 160, 240] });
     runtime.updateViewport({ ...VIEWPORT, container: 500, width: 500, scroll: 10 });
     expect(runtime.getSnapshot()).toMatchObject({ error: undefined, total: 800, widths: [400, 160, 240] });
-    runtime.setNestedWidth('child', undefined);
+    runtime.setExpandedWidth('child', undefined);
     expect(runtime.getSnapshot()).toMatchObject({ error: undefined, total: 500 });
   });
 });
