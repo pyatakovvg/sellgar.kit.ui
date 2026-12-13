@@ -53,6 +53,19 @@ const copyAttributes = (source: Element, copy: Element): void => {
   for (const attribute of Array.from(source.attributes)) {
     if (['id', 'name', 'autofocus', 'is'].includes(attribute.name) || attribute.name.toLowerCase().startsWith('on'))
       continue;
+    if (attribute.namespaceURI === null && attribute.localName === 'style') {
+      const sourceStyle = (source as HTMLElement).style;
+      const copyStyle = (copy as HTMLElement).style;
+      for (let index = 0; index < sourceStyle.length; index++) {
+        const property = sourceStyle.item(index);
+        copyStyle.setProperty(
+          property,
+          sourceStyle.getPropertyValue(property),
+          sourceStyle.getPropertyPriority(property),
+        );
+      }
+      continue;
+    }
     copy.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
   }
 };

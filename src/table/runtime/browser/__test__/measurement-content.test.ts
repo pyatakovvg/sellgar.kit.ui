@@ -126,3 +126,36 @@ it('keeps the original content and live native controls unchanged', () => {
   expect(source.querySelector('[onclick]')).not.toBeNull();
   expect(copy.querySelector('[id],[name],[autofocus],[onclick]')).toBeNull();
 });
+
+it('copies measurement content without invoking APIs forbidden by CSP', () => {
+  const source = document.createElement('div');
+  const child = document.createElement('span');
+  source.className = 'measurement-cell';
+  source.style.setProperty('--content-width', '180px');
+  source.style.width = 'var(--content-width)';
+  child.style.whiteSpace = 'nowrap';
+  child.style.paddingLeft = '12px';
+  child.textContent = 'Content';
+  source.append(child);
+  document.body.append(source);
+  const markup = source.outerHTML;
+  const setAttribute = Element.prototype.setAttribute;
+  const setAttributeNS = Element.prototype.setAttributeNS;
+  vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name, value) {
+    if (name.toLowerCase() === 'style') throw new Error('CSP blocks style attributes');
+    setAttribute.call(this, name, value);
+  });
+  vi.spyOn(Element.prototype, 'setAttributeNS').mockImplementation(function (this: Element, namespace, name, value) {
+    if (name.toLowerCase() === 'style') throw new Error('CSP blocks style attributes');
+    setAttributeNS.call(this, namespace, name, value);
+  });
+  vi.spyOn(CSSStyleDeclaration.prototype, 'cssText', 'set').mockImplementation(() => {
+    throw new Error('Textual inline style writes are forbidden');
+  });
+
+  const copy = createMeasurementContent(source, inert());
+  document.body.append(copy);
+
+  expect(copy.textContent).toBe('Content');
+  expect(source.outerHTML).toBe(markup);
+});

@@ -122,8 +122,15 @@ export class TableBrowser {
     this.inheritedScroll = inheritedScroll;
     this.root = root;
     const fixedProbe = document.createElement('span');
-    fixedProbe.style.cssText =
-      'position:fixed;left:var(--numbers-0);top:var(--numbers-0);width:var(--numbers-100);height:var(--numbers-100);visibility:hidden;pointer-events:none';
+    Object.assign(fixedProbe.style, {
+      position: 'fixed',
+      left: 'var(--numbers-0)',
+      top: 'var(--numbers-0)',
+      width: 'var(--numbers-100)',
+      height: 'var(--numbers-100)',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+    });
     fixedProbe.ariaHidden = 'true';
     root.appendChild(fixedProbe);
     this.fixedProbe = fixedProbe;

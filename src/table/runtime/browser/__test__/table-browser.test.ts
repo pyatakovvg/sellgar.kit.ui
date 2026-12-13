@@ -873,3 +873,13 @@ describe('Manual column resize notifications', () => {
     expect(handler.mock.calls).toEqual([['fixed', 240]]);
   });
 });
+
+it('attaches the table probe without parsing an inline style string', () => {
+  const cssText = vi.spyOn(CSSStyleDeclaration.prototype, 'cssText', 'set').mockImplementation(() => {
+    throw new Error('Textual inline style writes are forbidden');
+  });
+
+  expect(() => fixture()).not.toThrow();
+
+  expect(cssText).not.toHaveBeenCalled();
+});
