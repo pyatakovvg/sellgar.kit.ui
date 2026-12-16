@@ -26,7 +26,7 @@
 
 - Public entrypoint локального каталога: `index.ts`.
 - Основная реализация: `button.tsx`.
-- Стили: `button.module.scss`.
+- Стили: `button.module.css`.
 - Компонент является `React.FC<IProps>`.
 - Рендерит native `<button>`.
 - Классы размера, формы и active state вычисляются через `React.useMemo` и `classnames`.
@@ -51,7 +51,7 @@
 - Не менять `size` и `shape` values без синхронизации с `ButtonGroup`.
 - `disabled`, `size` и `shape` могут быть переписаны родителем `ButtonGroup`.
 - Текст отображается через `props.children` внутри `.text`.
-- `leadIcon`, `tailIcon`, `badge` имеют отдельные DOM containers, на которые завязан SCSS.
+- `leadIcon`, `tailIcon`, `badge` имеют отдельные DOM containers, на которые завязан CSS.
 - `style` сейчас намеренно исключён из props.
 
 ## Фактическое поведение

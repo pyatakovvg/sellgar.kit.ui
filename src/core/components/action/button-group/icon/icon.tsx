@@ -1,7 +1,7 @@
 import React from 'react';
 
 import cn from 'classnames';
-import s from './icon.module.scss';
+import s from './icon.module.css';
 
 export interface IProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'style'> {
   isActive?: boolean;

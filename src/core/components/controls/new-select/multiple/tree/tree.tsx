@@ -10,12 +10,12 @@ import { SelectedValueList } from './selected-value-list';
 import { useTree } from '../../../../../systems/tree';
 import {
   findSelectedTreeEntries,
-  getSelectableTreeLeaves,
-  getTreeSelectionStates,
+  getTreeSelectionStrategy,
   toggleTreeValues,
 } from '../../../../../systems/tree-selection';
+import type { TTreeSelectionBehavior } from '../../../../../systems/tree-selection';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IBaseProps<TOption> extends Omit<
   React.ComponentProps<typeof SelectInput>,
@@ -35,6 +35,7 @@ interface IBaseProps<TOption> extends Omit<
   placeholder?: string;
   clearable?: boolean;
   defaultExpanded?: boolean;
+  behavior?: TTreeSelectionBehavior;
   selectAllEnabled?: boolean;
   selectAllText?: string;
   maxVisibleOptions?: number;
@@ -101,12 +102,14 @@ const mapInputProps = <TOption, TResult>({
   | 'maxVisibleOptions'
   | 'fixHeight'
   | 'defaultExpanded'
+  | 'behavior'
 >) => props;
 
 export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
   placeholder = 'Выберите значения',
   clearable = true,
   defaultExpanded = true,
+  behavior = 'cascade',
   selectAllEnabled = true,
   selectAllText = 'Выбрать все',
   maxVisibleOptions = 3,
@@ -115,29 +118,25 @@ export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
 }: IProps<TOption, TResult>): React.ReactElement => {
   const [open, setOpen] = React.useState(false);
   const tree = useTree(props.options, props.resolveChildren, defaultExpanded, props.isOptionDisabled);
+  const strategy = getTreeSelectionStrategy(behavior);
   const [selectAllActive, setSelectAllActive] = React.useState(false);
-  const options = tree.entries.filter((entry) => entry.childrenIds.length === 0);
+  const options = strategy.getOptions(tree.entries);
   const selectedOptions =
     props.resolveKey === void 0
-      ? findSelectedTreeEntries(tree.entries, props.value, resolveOption, props.isValueEqual)
-      : findSelectedTreeEntries(tree.entries, props.value, props.resolveKey, props.isValueEqual);
-  const selectableOptions = getSelectableTreeLeaves(tree.entries);
+      ? findSelectedTreeEntries(options, props.value, resolveOption, props.isValueEqual)
+      : findSelectedTreeEntries(options, props.value, props.resolveKey, props.isValueEqual);
+  const selectableOptions = strategy.getTargets(tree.entries);
   const selectedIds = new Set(selectedOptions.map((entry) => entry.id));
   const selectedSelectableCount = selectableOptions.filter((entry) => selectedIds.has(entry.id)).length;
   const isAllSelected = selectableOptions.length > 0 && selectedSelectableCount === selectableOptions.length;
   const isPartiallySelected = selectedSelectableCount > 0 && !isAllSelected;
-  const branchStates = getTreeSelectionStates(tree.entries, selectedIds);
+  const nodeStates = strategy.getStates(tree.entries, selectedIds);
   const optionItems = tree.visibleEntries.map((entry) => ({ ...entry, kind: 'option' as const }));
   const items =
     selectAllEnabled && options.length > 0
       ? [{ id: 'select-all', kind: 'select-all' as const }, ...optionItems]
       : optionItems;
-  const checkedIds = tree.entries
-    .filter((entry) => {
-      const state = branchStates.get(entry.id);
-      return selectedIds.has(entry.id) || (state !== void 0 && state.total > 0 && state.selected === state.total);
-    })
-    .map((entry) => entry.id);
+  const checkedIds = tree.entries.filter((entry) => nodeStates.get(entry.id)?.checked).map((entry) => entry.id);
   const selectedListValues = isAllSelected ? ['select-all', ...checkedIds] : checkedIds;
   const hasSelectAll = selectAllEnabled && options.length > 0;
   const activeIndex =
@@ -151,16 +150,16 @@ export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
     setSelectAllActive(false);
     tree.toggle(id);
   };
-  const handleBranchSelect = (id: string): void => {
-    const leaves = getSelectableTreeLeaves(tree.entries, id);
-    if (props.disabled || leaves.length === 0) return;
+  const handleCheck = (id: string): void => {
+    const targets = strategy.getTargets(tree.entries, id);
+    if (props.disabled || targets.length === 0) return;
     setSelectAllActive(false);
     tree.activate(id);
     if (props.resolveKey === void 0)
       props.onChange?.(
         toggleTreeValues(
           props.value,
-          leaves.map((entry) => entry.option),
+          targets.map((entry) => entry.option),
           props.isValueEqual,
         ),
       );
@@ -169,7 +168,7 @@ export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
       props.onChange?.(
         toggleTreeValues(
           props.value,
-          leaves.map((entry) => resolveKey(entry.option)),
+          targets.map((entry) => resolveKey(entry.option)),
           props.isValueEqual,
         ),
       );
@@ -239,7 +238,9 @@ export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
         closeOnSelect={false}
         disabled={props.disabled}
         getItemDisabled={(item) =>
-          item.kind === 'select-all' ? selectableOptions.length === 0 : item.disabled && item.childrenIds.length === 0
+          item.kind === 'select-all'
+            ? selectableOptions.length === 0
+            : nodeStates.get(item.id)?.disabled === true && item.childrenIds.length === 0
         }
         getItemValue={(item) => item.id}
         items={items}
@@ -248,7 +249,7 @@ export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
         value={selectedListValues}
         onItemSelect={({ item }) => {
           if (item.kind === 'select-all') handleSelectAll();
-          else handleBranchSelect(item.id);
+          else handleCheck(item.id);
         }}
       >
         {(list) => (
@@ -301,9 +302,9 @@ export const MultipleTreeSelect: IComponent = <TOption, TResult = TOption>({
                   <OptionList
                     onCheck={(id) => {
                       if (id === 'select-all') handleSelectAll();
-                      else handleBranchSelect(id);
+                      else handleCheck(id);
                     }}
-                    branchStates={branchStates}
+                    nodeStates={nodeStates}
                     expandedIds={tree.expandedIds}
                     onToggle={handleToggle}
                     isPartiallySelected={isPartiallySelected}

@@ -5,7 +5,7 @@ import { Typography } from '../../content/typography';
 import { Image } from '../image';
 import { Dot } from '../../status/dot';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 type TAvatarSize = '2xl' | 'xl' | 'lg' | 'md' | 'sm' | 'xs';
 type TAvatarColor = 'gray' | 'green' | 'blue' | 'orange' | 'red' | 'purple' | 'brand';

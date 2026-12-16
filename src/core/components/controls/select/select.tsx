@@ -1,18 +1,20 @@
 import React from 'react';
 
 import { OptionList } from './option-list';
-import { Option } from './option';
 import { Placeholder } from './placeholder';
 import { Surface } from './surface';
+import { Option } from '../../navigation/option';
 import { SelectInput } from '../../../systems/floating/internals/select-input';
 import { Floating } from '../../../systems/floating';
+import { Badge } from '../../status/badge';
 
 import type { TFloatingListElementProps } from '../../../systems/floating';
+import type { TRenderOption } from './option-list';
 
 export interface IProps<T extends Record<string, any>, K extends keyof T> {
   leadIcon?: React.ReactNode;
   tailIcon?: React.ReactNode;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   size?: 'xs' | 'md';
   fixHeight?: boolean;
   target?: 'destructive';
@@ -26,6 +28,7 @@ export interface IProps<T extends Record<string, any>, K extends keyof T> {
   isClearable?: boolean;
   templateValue?(option?: T): React.ReactNode;
   templateOption?(option: T): React.ReactNode;
+  renderOption?: TRenderOption<T>;
   onChange?: (value: T[K] | undefined) => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -52,6 +55,7 @@ export const Select = <T extends Record<string, any>, K extends keyof T>({
   optionValue,
   templateValue,
   templateOption,
+  renderOption,
   onBlur,
   onFocus,
   onChange,
@@ -144,7 +148,7 @@ export const Select = <T extends Record<string, any>, K extends keyof T>({
             templateValue ? (
               templateValue(optionSelected)
             ) : (
-              <Option disabled={disabled} title={String(optionSelected[optionValue])} />
+              <Option.Presentation disabled={disabled} label={String(optionSelected[optionValue])} />
             )
           ) : (
             <Placeholder title={placeholder ?? 'Select...'} />
@@ -168,6 +172,7 @@ export const Select = <T extends Record<string, any>, K extends keyof T>({
               optionKey={optionKey}
               optionValue={optionValue}
               options={options}
+              renderOption={renderOption}
               surfaceProps={surfaceProps}
               templateOption={templateOption}
               value={selectedValue}

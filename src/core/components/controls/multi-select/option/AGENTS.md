@@ -51,7 +51,7 @@ Reusable option composition для строк выбора, меню и dropdown
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../components/content/typography`, `../../../../components/controls/checkbox`, `../../../../components/status/badge`, `./default.module.scss`.
+- Локальные imports: `../../../../components/content/typography`, `../../../../components/controls/checkbox`, `../../../../components/status/badge`, `./default.module.css`.
 
 ## Правила изменений
 

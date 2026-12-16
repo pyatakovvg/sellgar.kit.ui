@@ -1,11 +1,11 @@
 import React from 'react';
 
 import { Empty } from '../empty';
-import { Option } from '../option';
+import { SelectOption } from '../../../navigation/select-option';
 import { Floating } from '../../../../systems/floating';
 
 import cn from 'classnames';
-import s from './option-list.module.scss';
+import s from './option-list.module.css';
 
 import type { TFloatingListElementProps } from '../../../../systems/floating';
 
@@ -15,12 +15,22 @@ interface IRenderSurfaceOptions {
   surfaceProps: TFloatingListElementProps;
 }
 
+interface IRenderOptionMeta {
+  index: number;
+  isActive: boolean;
+  isDisabled: boolean;
+  isSelected: boolean;
+}
+
+export type TRenderOption<TOption> = (option: TOption, meta: IRenderOptionMeta) => React.ReactNode;
+
 interface IProps<T extends Record<string, any>, K extends keyof T> {
   optionKey: K;
   optionValue: K;
   options: readonly T[];
   surfaceProps: TFloatingListElementProps;
   templateOption?(option: T): React.ReactNode;
+  renderOption?: TRenderOption<T>;
   value: T[K] | undefined;
   onChange(value: string | number): void;
   renderSurface(options: IRenderSurfaceOptions): React.ReactElement;
@@ -32,6 +42,7 @@ export const OptionList = <T extends Record<string, any>, K extends keyof T>({
   options,
   surfaceProps,
   templateOption,
+  renderOption,
   value,
   onChange,
   renderSurface,
@@ -63,20 +74,30 @@ export const OptionList = <T extends Record<string, any>, K extends keyof T>({
 
               return (
                 <div key={String(itemState.value)} {...itemProps}>
-                  <div
-                    className={cn(s.container, {
-                      [s.active]: itemState.isActive,
-                      [s.selected]: itemState.isSelected,
-                    })}
-                  >
-                    <div className={s.content}>
-                      {templateOption ? (
-                        templateOption(itemState.item)
-                      ) : (
-                        <Option title={String(itemState.item[optionValue])} />
-                      )}
+                  {renderOption ? (
+                    renderOption(itemState.item, {
+                      index: itemState.index,
+                      isActive: itemState.isActive,
+                      isDisabled: itemState.isDisabled,
+                      isSelected: itemState.isSelected,
+                    })
+                  ) : templateOption ? (
+                    <div
+                      className={cn(s.container, {
+                        [s.active]: itemState.isActive,
+                        [s.selected]: itemState.isSelected,
+                      })}
+                    >
+                      <div className={s.content}>{templateOption(itemState.item)}</div>
                     </div>
-                  </div>
+                  ) : (
+                    <SelectOption
+                      active={itemState.isActive}
+                      disabled={itemState.isDisabled}
+                      label={String(itemState.item[optionValue])}
+                      selected={itemState.isSelected}
+                    />
+                  )}
                 </div>
               );
             })}

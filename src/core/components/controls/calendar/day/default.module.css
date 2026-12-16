@@ -1,0 +1,72 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0;
+  padding: var(--numbers-2);
+  box-sizing: border-box;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  width: 100%;
+
+  .container {
+    @apply --focus-outline-rest(var(--numbers-2));
+  }
+
+  &:focus-visible .container {
+    @apply --focus-outline(var(--shadow-primary), var(--numbers-2));
+  }
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: var(--numbers-32);
+  color: var(--text-base-secondary);
+  border-radius: var(--measurements-radius-md);
+  background: var(--background-button-ghost);
+  cursor: pointer;
+  transition: var(--measurements-transition);
+
+  &:hover {
+    background: var(--background-button-ghost-hover);
+  }
+}
+
+.is-today {
+  color: var(--text-accent-blue-accent);
+}
+
+.is-weekday {
+  color: var(--text-base-secondary);
+}
+
+.is-active {
+  color: var(--text-base-static-white);
+  background: var(--background-accent-blue-accent);
+
+  &:hover {
+    background: var(--background-accent-blue-accent);
+  }
+}
+
+.is-disabled {
+  color: var(--text-base-quaternary);
+  background: var(--background-button-ghost);
+  cursor: default;
+
+  &:hover {
+    background: var(--background-button-ghost);
+  }
+}
+
+.is-prev-week-day,
+.is-next-week-day {
+  color: var(--text-base-quaternary);
+}

@@ -3,7 +3,7 @@ import React from 'react';
 import { Checkbox } from '../../checkbox';
 import { TreeOption } from '../../tree-option';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   depth: number;

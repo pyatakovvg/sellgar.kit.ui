@@ -1,0 +1,11 @@
+.wrapper {
+  display: flex;
+  flex-direction: row;
+  gap: var(--numbers-8);
+}
+
+.button {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0;
+}

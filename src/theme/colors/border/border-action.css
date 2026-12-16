@@ -2,7 +2,7 @@
   --border-action-normal: var(--colors-gray-3);
   --border-action-hover: var(--colors-gray-4);
   --border-action-disabled: var(--colors-gray-2);
-  --border-action-focus: var(--colors-purple-8);
+  --border-action-focus: var(--colors-blue-11);
   --border-action-focus-light: var(--colors-blue-8);
   --border-action-focus-destructive: var(--colors-red-8);
   --border-action-focus-destructive-light: var(--colors-red-6);
@@ -14,7 +14,7 @@
   --border-action-destructive: var(--colors-red-4);
   --border-action-destructive-light: var(--colors-red-5);
   --border-action-destructive-hover: var(--colors-red-5);
-  --border-action-destructive-disabled: var(--colors-red-3);
+  --border-action-destructive-disabled: var(--colors-red-3a);
 
   --border-action-success: var(--colors-green-4);
   --border-action-success-hover: var(--colors-green-5);
@@ -24,14 +24,15 @@
 
   --border-action-info: var(--colors-blue-4);
   --border-action-info-hover: var(--colors-blue-5);
+  --border-action-pressed: var(--additional-tiyn-8);
 }
 
 :root[data-theme='dark'] {
   --border-action-normal: var(--colors-white-3);
   --border-action-hover: var(--colors-white-4);
   --border-action-disabled: var(--colors-white-2);
-  --border-action-focus: var(--colors-purple-8);
-  --border-action-focus-light: var(--colors-blue-8);
+  --border-action-focus: var(--colors-blue-8);
+  --border-action-focus-light: var(--colors-blue-9);
   --border-action-focus-destructive: var(--colors-red-8);
   --border-action-focus-destructive-light: var(--colors-red-6);
 
@@ -47,4 +48,6 @@
 
   --border-action-info: var(--colors-blue-4a);
   --border-action-info-hover: var(--colors-blue-5a);
+  --border-action-pressed: var(--additional-tiyn-9);
+  --border-action-destructive-hover: var(--colors-red-5a);
 }

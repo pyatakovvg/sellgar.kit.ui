@@ -19,13 +19,13 @@ Reusable option composition для строк выбора, меню и dropdown
 - Отвечает за поведение и разметку, которые реализованы в собственном source каталога.
 - Не должен брать на себя ответственность соседних слоёв: primitives не владеют lifecycle, compositions не становятся runtime interaction без отдельного решения, interactions не превращаются в feature runtime.
 - Дочерние части каталога считаются implementation details, если они не экспортированы через parent public API.
-- Дочерних компонентных узлов нет.
+- `presentation` экспортируется как compound API `Option.Presentation` и является layout-only слоем без interactive state/background/focus ownership.
 
 ## Как реализован
 
 - Public/local entrypoint: `src/core/components/navigation/option/index.ts`.
 - Source: `src/core/components/navigation/option/option.tsx`.
-- Собственных child nodes нет.
+- Child node: `presentation`.
 - Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
 - Клонирует children; нужно сохранять порядок props override, keys и поведение невалидных children.
 
@@ -33,15 +33,15 @@ Reusable option composition для строк выбора, меню и dropdown
 
 - `export { Option } from './option.tsx';`
 - Consumer import: `import { Option } from '@sellgar/kit'` или compound API ближайшего public-компонента.
-- Exported/source names: `Option`, `IProps`.
+- Exported/source names: `Option`, `IProps`, `Option.Presentation`.
 - Props из `IProps`: `leadIcon`, `active`, `label`, `badge`, `toggle`.
-- Локальных parts нет.
+- Локальные parts: `presentation`.
 
 ## Контракт изменения
 
 - Не менять локальные exports (`export { Option } from './option.tsx';`) без оценки public API.
 - Так как узел достижим через barrel chain `@sellgar/kit`, изменение имени компонента, props или exported types может быть breaking change.
-- Props contract: `leadIcon`, `active`, `label`, `badge`, `toggle`. Новые/изменённые props нужно отражать в story и документации.
+- Props contract: `leadIcon`, `active`, `label`, `badge`, `toggle`; для `Option.Presentation` — layout props без interactive states. Новые/изменённые props нужно отражать в story и документации.
 - При `cloneElement` явно сохранять порядок приоритета props родителя и ребёнка.
 
 ## Фактическое поведение
@@ -52,7 +52,7 @@ Reusable option composition для строк выбора, меню и dropdown
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../..`, `./default.module.scss`.
+- Локальные imports: `../../..`, `./default.module.css`.
 
 ## Правила изменений
 
@@ -76,9 +76,3 @@ Reusable option composition для строк выбора, меню и dropdown
 - Для изменений public exports, props contract или сборки: `yarn build` в `library/kit`.
 - Storybook scenario: `../../clients/storybook/src/kit/misc/option/option.stories.tsx`.
 - Для визуальных изменений проверить размеры, disabled/active states, DOM order, keyboard/focus behavior и responsive layout, если они применимы к компоненту.
-
-## Перенос новых селектов
-
-Фасад дополнен Option.Presentation для отображения значения NewSelect.
-Исходный Option, его props, разметка и стили сохраняются. Presentation имеет
-собственную разметку без интерактивного состояния и применяется только явно.

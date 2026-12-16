@@ -1,65 +1,71 @@
 import React from 'react';
 
-import { CloseCircleFillIcon } from '../../../../icons';
-
 import { SelectInput } from '../../../systems/floating/internals/select-input';
 import { Floating } from '../../../systems/floating';
 
 import { OptionList } from './option-list';
 import { Placeholder } from './placeholder';
+import { SelectedValueList } from './selected-value-list';
 import { Surface } from './surface';
-import { IMultiSelectInputProps } from './multi-select.props.tsx';
 
 import { useMultiSelect } from './use-multi-select.tsx';
 import { ButtonComponent } from './button/button-component.tsx';
-import s from './default.module.scss';
-import { Badge } from '../../status/badge';
 
 import type { TFloatingListElementProps } from '../../../systems/floating';
+import type { IMultiSelectInputProps } from './multi-select.props.tsx';
 
-const MultiSelectComponent = <T extends Record<string, any>, K extends keyof T>(
-  props: IMultiSelectInputProps<T, K>,
+const MultiSelectComponent = <TOption extends Record<string, any>, K extends keyof TOption>(
+  props: IMultiSelectInputProps<TOption, K>,
 ) => {
   const {
     placeholder = 'Выберите значения',
     tabIndex,
-    options,
     optionKey,
     optionValue,
-    templateValue,
+    options,
+    defaultValue,
     templateOption: _templateOption,
+    renderOption,
     selectAllText: _selectAllText = 'Выбрать все',
     selectAllEnabled: _selectAllEnabled = true,
     maxDisplayBadges = 3,
+    maxVisibleOptions = maxDisplayBadges,
     disabled = false,
     isClearable = true,
     fixHeight = false,
+    renderOverflow,
+    renderSelectedOption,
     renderBadge,
+    templateValue,
     mobileHeader,
     onChange,
     onFocus,
     onBlur,
+    value,
     ...inputProps
   } = props;
 
   const [initialize, setInitialize] = React.useState(false);
   const {
+    handleClear,
+    handleRemoveValue,
     handleSelect,
     handleSelectAll,
     isAllSelected,
     isFocused,
+    isPartiallySelected,
     open,
+    selectedOptions,
     selectedValues,
     setIsFocused,
     setOpen,
-    setSelectedValues,
-  } = useMultiSelect(props);
-
-  const selectedOptions = React.useMemo(() => {
-    const selectedValueSet = new Set(selectedValues);
-
-    return options.filter((option) => selectedValueSet.has(option[optionKey]));
-  }, [options, selectedValues, optionKey]);
+  } = useMultiSelect({
+    defaultValue,
+    onChange,
+    optionKey,
+    options,
+    value,
+  });
 
   React.useEffect(() => {
     if (disabled && open) {
@@ -83,46 +89,6 @@ const MultiSelectComponent = <T extends Record<string, any>, K extends keyof T>(
   React.useEffect(() => {
     setInitialize(true);
   }, []);
-
-  const handleRemoveValue = (valueToRemove: T[K]) => {
-    const newValues = selectedValues.filter((val) => val !== valueToRemove);
-    setSelectedValues(newValues);
-    onChange?.(newValues);
-  };
-
-  const renderBadges = () => {
-    const badgesToShow = selectedOptions.slice(0, maxDisplayBadges);
-    const remainingCount = selectedOptions.length - maxDisplayBadges;
-
-    return (
-      <div className={s.reference}>
-        {badgesToShow.map((option) => {
-          if (renderBadge) {
-            return renderBadge(option, () => handleRemoveValue(option[optionKey]));
-          }
-
-          return (
-            <Badge
-              key={String(option[optionKey])}
-              color="blue"
-              size="sm"
-              label={templateValue ? String(templateValue(option)) : option[optionValue]}
-              tailIcon={
-                <CloseCircleFillIcon
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRemoveValue(option[optionKey]);
-                  }}
-                />
-              }
-            />
-          );
-        })}
-
-        {remainingCount > 0 && <Badge color="gray" size="sm" label={`+ ещё ${remainingCount}`} />}
-      </div>
-    );
-  };
 
   return (
     <Floating
@@ -156,14 +122,28 @@ const MultiSelectComponent = <T extends Record<string, any>, K extends keyof T>(
               return void 0;
             }
 
-            setSelectedValues([]);
-            onChange?.([]);
+            handleClear();
           }}
           onFocus={() => {
             setIsFocused(true);
           }}
         >
-          {selectedValues.length > 0 ? renderBadges() : <Placeholder title={placeholder} />}
+          {selectedValues.length > 0 ? (
+            <SelectedValueList
+              disabled={disabled}
+              maxVisibleOptions={maxVisibleOptions}
+              optionKey={optionKey}
+              optionValue={optionValue}
+              options={selectedOptions}
+              renderOverflow={renderOverflow}
+              renderSelectedOption={renderSelectedOption}
+              renderBadge={renderBadge}
+              templateValue={templateValue}
+              onRemove={handleRemoveValue}
+            />
+          ) : (
+            <Placeholder title={placeholder} />
+          )}
         </SelectInput>
       </Floating.Trigger>
 
@@ -182,9 +162,11 @@ const MultiSelectComponent = <T extends Record<string, any>, K extends keyof T>(
             <OptionList
               disabled={disabled}
               isAllSelected={isAllSelected}
+              isPartiallySelected={isPartiallySelected}
               optionKey={optionKey}
               optionValue={optionValue}
               options={options}
+              renderOption={renderOption}
               selectAllEnabled={_selectAllEnabled}
               selectAllText={_selectAllText}
               selectedValues={selectedValues}

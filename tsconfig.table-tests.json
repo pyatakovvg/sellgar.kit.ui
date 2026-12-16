@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "jsx": "react",
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": ["src/table", "tests/table-*.test.ts", "vitest.table.config.ts", "env.d.ts"],
+  "exclude": ["node_modules"]
+}

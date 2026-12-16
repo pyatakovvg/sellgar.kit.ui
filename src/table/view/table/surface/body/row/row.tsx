@@ -4,7 +4,7 @@ import { RowContext } from './context/row-context';
 import { Line } from './line';
 import { Expanded } from './expanded';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableRowGeometry } from '../../../../../runtime/types';
 interface IProps {

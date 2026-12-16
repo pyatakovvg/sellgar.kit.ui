@@ -7,7 +7,7 @@ import { Empty } from '../../../multi-select/empty';
 
 import type { TFloatingListItemState } from '../../../../../systems/floating';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps<TOption> {
   items: readonly TFloatingListItemState<

@@ -1,0 +1,77 @@
+.wrapper {
+  --calendar-2-row-height: var(--numbers-36);
+  --calendar-2-title-height: var(--numbers-48);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--numbers-12);
+  min-width: 0;
+}
+
+.fields {
+  display: flex;
+  flex-direction: row;
+  gap: var(--numbers-8);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: row;
+  gap: var(--numbers-12);
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: var(--calendar-2-row-height);
+  border-radius: var(--measurements-radius-md);
+  background: var(--background-surface-neutral);
+}
+
+.weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-base-secondary);
+}
+
+.time {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  padding: 0 0 0 var(--numbers-12);
+  border-left: var(--numbers-1) solid var(--border-base-divider);
+}
+
+.time-title {
+  display: flex;
+  align-items: center;
+  height: var(--calendar-2-row-height);
+  color: var(--text-base-primary);
+}
+
+.wheels {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--numbers-4);
+}
+
+.separator {
+  color: var(--text-base-secondary);
+}

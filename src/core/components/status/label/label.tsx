@@ -3,7 +3,7 @@ import React from 'react';
 import { Typography } from '../../content/typography';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export type TLabelSize = 'l' | 'xl';
 export type TLabelState = 'default' | 'secondary' | 'disabled';

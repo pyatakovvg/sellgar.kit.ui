@@ -1,5 +1,6 @@
+import { test } from 'vitest';
+
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
 
 import { SelectionRuntime } from '../src/table/runtime/selection.ts';
 import { SelectionController } from '../src/table/runtime/selection-controller.ts';

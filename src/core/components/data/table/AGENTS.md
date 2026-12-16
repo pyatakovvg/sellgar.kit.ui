@@ -19,14 +19,14 @@ cells являются доменными сущностями, а React выс�
 - Отвечает за runtime-first table contract.
 - Не выносит локальный runtime в `core/systems`, пока runtime обслуживает
   только `Table`.
-- Поддерживает opt-in virtualization через `layout.virtualization`; по умолчанию она выключена.
+- Сохраняет существующую opt-in virtualization через `layout.virtualization`.
 
 ## Как реализован
 
 - Public/local entrypoint: `index.ts`.
 - React adapter: `table.tsx`.
-- Стили принадлежат view-компонентам в `view/<component>/default.module.scss`; общий
-  `default.module.scss` для Table не использовать.
+- Стили принадлежат view-компонентам в `view/<component>/default.module.css`; общий
+  `default.module.css` для Table не использовать.
 - JSX schema parts: `configuration`.
 - Platform-independent runtime: `runtime`.
 - React view components: `view`.
@@ -66,7 +66,7 @@ cells являются доменными сущностями, а React выс�
   sticky header offset.
 - `Table.style` задаёт visual style таблицы: `primary` или `secondary`.
 - `Table.size` задаёт минимальную высоту header/body/empty cells: `sm`, `md` или `lg`.
-- Допустимый consumer import: `import { Table } from '@tiyn/kit'`.
+- Допустимый consumer import: `import { Table } from '@sellgar/kit'`.
 - Public type facade экспортирует только props/config/render-scope типы, которые
   уже участвуют в consumer contract.
 - `configuration` и `runtime` являются implementation details.
@@ -129,7 +129,7 @@ cells являются доменными сущностями, а React выс�
 - Controller provider/hooks держать в `table/adapter`, потому что это
   React-level bridge к adapter state, а не runtime-сущность.
 - Новые view styles держать рядом с конкретным view-владельцем в
-  `table/view/<component>/default.module.scss`, а не в общем stylesheet на уровне компонента.
+  `table/view/<component>/default.module.css`, а не в общем stylesheet на уровне компонента.
 - Browser-only features вроде `IntersectionObserver` держать в adapter/view
   слоях, не в runtime.
 - Новые schema parts добавлять только в тот scope, где они допустимы по
@@ -138,7 +138,8 @@ cells являются доменными сущностями, а React выс�
   identity, а не по строковому `displayName`.
 - Не импортировать `features` из `Table`.
 - Sort state хранить по `columnId`, не по visual/source index колонки.
-- Selection state хранить в adapter-слое как include/exclude-модель с `Set<nodeId>`, не по data object identity и не по primary key данных. Select-all хранит исключения, а не копию всех выбранных ids; новые загруженные строки тоже считаются выбранными.
+- Selection state хранить в adapter-слое по `nodeId`, не по data object
+  identity и не по primary key данных.
 - Внешние controller-команды должны вызывать тот же selection pipeline, что и
   view controls, включая `select.onSelect(rows)`.
 - Один `Table.ControllerProvider` поддерживает один активный `Table`.
@@ -174,12 +175,10 @@ cells являются доменными сущностями, а React выс�
   target, а не через scroll position math.
 - Не добавлять theme tokens без отдельного решения.
 - Не хранить reactive feature state внутри view-компонентов.
-- `TableLineView` использует memo comparator; callbacks selection/tree сохраняют identity и читают актуальный runtime input.
-- Для плоской таблицы subtree selection statuses не вычисляются.
 
 ## Риски и точки внимания
 
-- Public export `Table` расширяет `@tiyn/kit` core API.
+- Public export `Table` расширяет `@sellgar/kit` core API.
 - Public export `useTableControllerSelection` расширяет controller API таблицы.
 - Row object identity нестабильна при refetch, если consumer каждый раз
   создаёт новые object instances.
@@ -187,7 +186,7 @@ cells являются доменными сущностями, а React выс�
 
 ## Технический долг
 
-- Virtualization применяется только к data-only lines с фиксированной высотой; expanded/empty lines отключают её.
+- Virtualization доступна для data-only lines; expanded/empty lines отключают её.
 - Нет user-controlled resize column width.
 - Нет command bus.
 - Нет automated tests для runtime.

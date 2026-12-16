@@ -11,7 +11,7 @@ export interface IProps {
   title: string;
   leadIcon?: React.ReactNode;
   tailIcon?: React.ReactNode;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   disabled?: boolean;
   onClick?(tabName: string): void;
 }
@@ -27,21 +27,20 @@ const useBadgeSize = (size: ReturnType<typeof useTabMenuVariantContext>['size'])
 };
 
 const renderBadge = (
-  badge: React.ReactNode,
+  badge: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge> | undefined,
   size: React.ComponentProps<typeof Badge>['size'],
   disabled: boolean | undefined,
-): React.ReactNode => {
-  return React.Children.map(badge, (child) => {
-    if (React.isValidElement(child)) {
-      const childElement = child as React.ReactElement<React.ComponentProps<typeof Badge>>;
+): React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge> | undefined => {
+  if (!badge) {
+    return void 0;
+  }
 
-      return React.cloneElement(childElement, {
-        disabled,
-        size,
-      });
-    }
-    return child;
+  const clonedBadge = React.cloneElement(badge, {
+    disabled,
+    size,
   });
+
+  return clonedBadge as React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
 };
 
 export const Tab: React.FC<IProps> = (props) => {

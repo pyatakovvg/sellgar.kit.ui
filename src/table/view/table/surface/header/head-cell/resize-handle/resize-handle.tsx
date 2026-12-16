@@ -3,7 +3,7 @@ import React from 'react';
 import { useTableEnvironment } from '../../../../context/table-context';
 import { useHeadCellColumn } from '../context/head-cell-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const ResizeHandle: React.FC = () => {
   const environment = useTableEnvironment();

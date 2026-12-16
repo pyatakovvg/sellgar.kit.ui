@@ -1,9 +1,8 @@
 import React from 'react';
 
-import { Button } from '../../action';
-import { Typography } from '../../content';
+import { Button, Typography } from '../../..';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IEmptyProps {
   type?: undefined;

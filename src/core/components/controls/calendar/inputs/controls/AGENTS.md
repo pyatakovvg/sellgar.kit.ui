@@ -49,7 +49,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../../../components/action/button`, `./default.module.scss`.
+- Локальные imports: `../../../../../components/action/button`, `./default.module.css`.
 
 ## Правила изменений
 

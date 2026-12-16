@@ -6,7 +6,7 @@ import { Animate } from '../../../feedback/animate';
 import { ButtonIcon } from './button-icon';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'style'> {
   buttonType?: 'borderless' | 'default';

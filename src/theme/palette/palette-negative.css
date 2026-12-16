@@ -24,4 +24,6 @@
   --colors-red-9a: rgba(230, 72, 61, 0.7);
   --colors-red-10a: rgba(230, 72, 61, 0.8);
   --colors-red-11a: rgba(230, 72, 61, 0.9);
+  --colors-red-custom-1: #ff0404;
+  --colors-red-shadow-1: rgba(255, 178, 178, 0.6);
 }

@@ -6,7 +6,7 @@ import { FormattedInputBrowserEditor } from '../../browser';
 import type { IFormattedInputBrowserChangeMeta, IFormattedInputInstance } from '../../browser';
 import type { IFormattedInputPlugin } from '../../plugins';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IFormattedInputChangeMeta extends IFormattedInputBrowserChangeMeta {}
 

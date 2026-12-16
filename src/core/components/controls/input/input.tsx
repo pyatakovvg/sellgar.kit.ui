@@ -4,17 +4,17 @@ import { Badge } from '../../status/badge';
 import { Button } from './button';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'className'> {
   ref?: React.Ref<HTMLInputElement>;
   inputType?: 'default' | 'borderless';
   leadIcon?: React.ReactNode;
   tailIcon?: React.ReactNode;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   size?: 'xs' | 'md';
   target?: 'destructive';
-  button?: React.ReactElement<React.ComponentProps<typeof Button>>;
+  button?: React.ReactElement<React.ComponentProps<typeof Button>, typeof Button>;
 }
 
 const InputComponent: React.FC<IProps> = ({
@@ -104,7 +104,7 @@ const InputComponent: React.FC<IProps> = ({
         <div className={s.badge}>
           {React.Children.map(badge, (child) => {
             if (React.isValidElement(child)) {
-              const badge = child as React.ReactElement<React.ComponentProps<typeof Badge>>;
+              const badge = child as React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
 
               return React.cloneElement(badge, { size: 'sm', disabled: props.disabled });
             }

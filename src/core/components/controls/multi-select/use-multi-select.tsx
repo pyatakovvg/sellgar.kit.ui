@@ -2,75 +2,186 @@ import React from 'react';
 
 import type { MultiSelectProps } from './multi-select.props.tsx';
 
-export const useMultiSelect = <T extends Record<string, any>, K extends keyof T>({
+type TUseMultiSelectProps<TOption extends Record<string, any>, K extends keyof TOption> = Pick<
+  MultiSelectProps<TOption, K>,
+  'defaultValue' | 'onChange' | 'optionKey' | 'options' | 'value'
+>;
+
+const areValuesEqual = <TValue,>(leftValues: readonly TValue[], rightValues: readonly TValue[]): boolean => {
+  if (leftValues.length !== rightValues.length) {
+    return false;
+  }
+
+  for (let index = 0; index < leftValues.length; index++) {
+    if (!Object.is(leftValues[index], rightValues[index])) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+export const useMultiSelect = <TOption extends Record<string, any>, K extends keyof TOption>({
+  defaultValue,
   value,
-  options,
   optionKey,
+  options,
   onChange,
-}: MultiSelectProps<T, K>) => {
+}: TUseMultiSelectProps<TOption, K>) => {
   const [open, setOpen] = React.useState(false);
   const [isFocused, setIsFocused] = React.useState(false);
-  const [selectedValues, setSelectedValues] = React.useState<T[K][]>(value ?? []);
+  const [uncontrolledValues, setUncontrolledValues] = React.useState<readonly TOption[K][]>(defaultValue ?? []);
+  const isControlled = value !== void 0;
+  const selectedValues = value ?? uncontrolledValues;
 
-  const isAllSelected = React.useMemo(() => {
-    return selectedValues.length === options.length && options.length > 0;
-  }, [options.length, selectedValues.length]);
+  const optionByValue = React.useMemo(() => {
+    const nextOptionByValue = new Map<TOption[K], TOption>();
 
-  const handleSelect = React.useCallback(
-    (optionValue: T[K]) => {
-      let nextValues: T[K][];
+    for (const option of options) {
+      nextOptionByValue.set(option[optionKey], option);
+    }
 
-      if (selectedValues.includes(optionValue)) {
-        nextValues = selectedValues.filter((selectedValue) => selectedValue !== optionValue);
-      } else {
-        nextValues = [...selectedValues, optionValue];
+    return nextOptionByValue;
+  }, [optionKey, options]);
+
+  const selectedValueSet = React.useMemo(() => {
+    return new Set(selectedValues);
+  }, [selectedValues]);
+
+  const selectableValues = React.useMemo(() => {
+    const nextSelectableValues: TOption[K][] = [];
+
+    for (const option of options) {
+      if (option.disabled === true) {
+        continue;
       }
 
-      setSelectedValues(nextValues);
-      onChange?.(nextValues);
+      nextSelectableValues.push(option[optionKey]);
+    }
+
+    return nextSelectableValues;
+  }, [optionKey, options]);
+
+  const selectedOptions = React.useMemo(() => {
+    const nextSelectedOptions: TOption[] = [];
+
+    for (const option of options) {
+      if (selectedValueSet.has(option[optionKey])) {
+        nextSelectedOptions.push(option);
+      }
+    }
+
+    return nextSelectedOptions;
+  }, [optionKey, options, selectedValueSet]);
+
+  const selectedSelectableCount = React.useMemo(() => {
+    let count = 0;
+
+    for (const selectableValue of selectableValues) {
+      if (selectedValueSet.has(selectableValue)) {
+        count++;
+      }
+    }
+
+    return count;
+  }, [selectableValues, selectedValueSet]);
+
+  const isAllSelected = React.useMemo(() => {
+    return selectableValues.length > 0 && selectedSelectableCount === selectableValues.length;
+  }, [selectableValues.length, selectedSelectableCount]);
+
+  const isPartiallySelected = selectedSelectableCount > 0 && !isAllSelected;
+
+  const commitValues = React.useCallback(
+    (nextValues: readonly TOption[K][]): void => {
+      const nextSelectedValues = [...nextValues];
+
+      if (!isControlled) {
+        setUncontrolledValues((previousValues) => {
+          if (areValuesEqual(previousValues, nextSelectedValues)) {
+            return previousValues;
+          }
+
+          return nextSelectedValues;
+        });
+      }
+
+      if (!areValuesEqual(selectedValues, nextSelectedValues)) {
+        onChange?.(nextSelectedValues);
+      }
     },
-    [onChange, selectedValues],
+    [isControlled, onChange, selectedValues],
+  );
+
+  const handleSelect = React.useCallback(
+    (optionValue: TOption[K]) => {
+      const option = optionByValue.get(optionValue);
+
+      if (option === void 0 || option.disabled === true) {
+        return;
+      }
+
+      const nextValues: TOption[K][] = [];
+      let hasSelectedValue = false;
+
+      for (const selectedValue of selectedValues) {
+        if (Object.is(selectedValue, optionValue)) {
+          hasSelectedValue = true;
+          continue;
+        }
+
+        nextValues.push(selectedValue);
+      }
+
+      if (!hasSelectedValue) {
+        nextValues.push(optionValue);
+      }
+
+      commitValues(nextValues);
+    },
+    [commitValues, optionByValue, selectedValues],
   );
 
   const handleSelectAll = React.useCallback(() => {
     if (isAllSelected) {
-      setSelectedValues([]);
-      onChange?.([]);
+      commitValues([]);
       return;
     }
 
-    const allValues = options.map((option) => option[optionKey]);
+    commitValues(selectableValues);
+  }, [commitValues, isAllSelected, selectableValues]);
 
-    setSelectedValues(allValues);
-    onChange?.(allValues);
-  }, [isAllSelected, onChange, optionKey, options]);
+  const handleClear = React.useCallback((): void => {
+    commitValues([]);
+  }, [commitValues]);
 
-  React.useEffect(() => {
-    if (value === void 0) {
-      return;
-    }
+  const handleRemoveValue = React.useCallback(
+    (valueToRemove: TOption[K]): void => {
+      const nextValues: TOption[K][] = [];
 
-    setSelectedValues((previousValues) => {
-      if (
-        previousValues.length === value.length &&
-        previousValues.every((previousValue, index) => previousValue === value[index])
-      ) {
-        return previousValues;
+      for (const selectedValue of selectedValues) {
+        if (!Object.is(selectedValue, valueToRemove)) {
+          nextValues.push(selectedValue);
+        }
       }
 
-      return value;
-    });
-  }, [value]);
+      commitValues(nextValues);
+    },
+    [commitValues, selectedValues],
+  );
 
   return {
+    handleClear,
+    handleRemoveValue,
     handleSelect,
     handleSelectAll,
     isAllSelected,
     isFocused,
+    isPartiallySelected,
     open,
+    selectedOptions,
     selectedValues,
     setIsFocused,
     setOpen,
-    setSelectedValues,
   };
 };

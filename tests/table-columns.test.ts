@@ -1,6 +1,7 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
 import React from 'react';
+import { test } from 'vitest';
+
+import assert from 'node:assert/strict';
 
 import { Column } from '../src/table/configurator/column/column.ts';
 import { Head } from '../src/table/configurator/head/head.ts';
@@ -17,7 +18,7 @@ const options = { rowHeight: 54, minRowHeight: 54, overscan: 3, virtual: true, s
 const column = (label: string, props: TableColumnProps<object> & { key?: React.Key } = {}) =>
   React.createElement(
     Column<object>,
-    { width: 100, minWidth: 20, resizable: true, ...props },
+    { width: 100, minWidth: 40, resizable: true, ...props },
     React.createElement(Head, { label }),
     React.createElement(Cell),
   );
@@ -115,20 +116,29 @@ test('surviving columns retain manual width and sort while removed columns start
   assert.deepEqual(events, ['B', 'reset B', 'A', 'reset A']);
 });
 
-test('measured minimum belongs to current columns and survives removal of a neighbor', () => {
-  const before = compile([column('A'), column('B'), column('C', { width: undefined })]);
+test('measured content belongs to current auto columns and is independent of manual minima', () => {
+  const declarations = (showA: boolean, showB: boolean) =>
+    compile([showA && column('A'), showB && column('B', { width: undefined }), column('C', { width: undefined })]);
+  const before = declarations(true, true);
   const runtime = createRuntime();
   configure(runtime, before);
-  runtime.commitContentWidths([{ columnId: id(before, 'B'), width: 180 }], runtime.getSnapshot().contentEpoch);
-  const hiddenA = compile([false, column('B'), column('C', { width: undefined })]);
+  runtime.commitContentWidths(
+    [
+      { columnId: id(before, 'B'), width: 180 },
+      { columnId: id(before, 'B'), width: 180, rowId: 'row' },
+      { columnId: id(before, 'C'), width: 1000 },
+      { columnId: id(before, 'C'), width: 1000, rowId: 'row' },
+    ],
+    runtime.getSnapshot().contentEpoch,
+  );
+  const hiddenA = declarations(false, true);
   configure(runtime, hiddenA);
   assert.equal(runtime.getColumnWidth(id(hiddenA, 'B')), 180);
   resize(runtime, id(hiddenA, 'B'), -1000);
-  assert.equal(runtime.getColumnWidth(id(hiddenA, 'B')), 180);
-  const hiddenB = compile([column('A'), false, column('C', { width: undefined })]);
-  configure(runtime, hiddenB);
+  assert.equal(runtime.getColumnWidth(id(hiddenA, 'B')), 40);
+  configure(runtime, declarations(true, false));
   configure(runtime, before);
-  assert.equal(runtime.getColumnWidth(id(before, 'B')), 100);
+  assert.equal(runtime.getColumnWidth(id(before, 'B')), 40);
 });
 
 test('removed pins discard their manual and reset widths without resetting surviving pins', () => {

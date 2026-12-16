@@ -23,6 +23,7 @@
 @import './colors/background/background-button.css';
 @import './colors/background/background-checkbox.css';
 @import './colors/background/background-chip.css';
+@import './colors/background/background-icon.css';
 @import './colors/background/background-input.css';
 @import './colors/background/background-modal.css';
 @import './colors/background/background-overlay.css';
@@ -41,6 +42,10 @@
 @import './colors/icon/icon-accent.css';
 @import './colors/icon/icon-base.css';
 @import './colors/icon/icon-status.css';
+
+@import './colors/chart/chart.css';
+
+@import './colors/shadow/shadow.css';
 
 html,
 body {

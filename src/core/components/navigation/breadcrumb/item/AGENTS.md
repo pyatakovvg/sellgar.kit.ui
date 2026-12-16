@@ -29,7 +29,7 @@
 
 - Локальный entrypoint: `src/core/components/navigation/breadcrumb/item/index.ts`.
 - Source: `src/core/components/navigation/breadcrumb/item/breadcrumb-item.tsx`.
-- Styles: `src/core/components/navigation/breadcrumb/item/default.module.scss`.
+- Styles: `src/core/components/navigation/breadcrumb/item/default.module.css`.
 - Собственных child nodes нет.
 - Использует `Typography` для текста и icon API для arrow divider.
 
@@ -45,7 +45,7 @@
 ## Контракт изменения
 
 - Не добавлять export из общего public API.
-- Не переносить стили item в родительский `default.module.scss`.
+- Не переносить стили item в родительский `default.module.css`.
 - Не добавлять публичные props `isActive`, `isCurrent`, `showDivider`,
   `hasDivider` в `Breadcrumb`.
 - Если появляется самостоятельное поведение navigation/focus/keyboard, сначала
@@ -66,7 +66,7 @@
 
 - Внешние runtime imports: `react`, `classnames`.
 - Локальные imports: `../../../../../icons`, `../../../content/typography`,
-  `./default.module.scss`.
+  `./default.module.css`.
 
 ## Правила изменений
 

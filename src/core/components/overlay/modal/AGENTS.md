@@ -59,7 +59,7 @@ Overlay interaction для диалогового слоя на базе Overlay
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../systems/floating/internals/overlay-dialog`, `./modal.module.scss`.
+- Локальные imports: `../../../systems/floating/internals/overlay-dialog`, `./modal.module.css`.
 
 ## Правила изменений
 

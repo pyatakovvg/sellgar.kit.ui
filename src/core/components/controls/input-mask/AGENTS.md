@@ -36,14 +36,14 @@ Mask composition на базе Input и @react-input/mask, отдающий form
 - `export type { IProps as IInputMaskProps } from './input-mask.tsx';`
 - Consumer import: `import { InputMask } from '@sellgar/kit'` или compound API ближайшего public-компонента.
 - Exported/source names: `InputMask`, `IProps`.
-- Props из `IProps`: `mask`, `replacement`, `showMask`, `onChange`.
+- Props из `IProps`: `mask`, `replacement`, `showMask`, `separate`, `onChange`.
 - Локальных parts нет.
 
 ## Контракт изменения
 
 - Не менять локальные exports (`export { InputMask } from './input-mask.tsx';`, `export type { IProps as IInputMaskProps } from './input-mask.tsx';`) без оценки public API.
 - Так как узел достижим через barrel chain `@sellgar/kit`, изменение имени компонента, props или exported types может быть breaking change.
-- Props contract: `mask`, `replacement`, `showMask`, `onChange`. Новые/изменённые props нужно отражать в story и документации.
+- Props contract: `mask`, `replacement`, `showMask`, `separate`, `onChange`. Новые/изменённые props нужно отражать в story и документации.
 - Static/compound members являются частью API; их имена и типы нельзя менять незаметно.
 
 ## Фактическое поведение

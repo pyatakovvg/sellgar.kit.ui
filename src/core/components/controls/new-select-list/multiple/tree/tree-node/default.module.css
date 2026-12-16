@@ -1,0 +1,24 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: calc(var(--numbers-32) - var(--numbers-6));
+}
+
+.custom {
+  display: flex;
+  min-width: 0;
+  outline: none;
+
+  @apply --focus-outline-rest(var(--numbers-2));
+
+  &[data-focus-visible='true'] {
+    @apply --focus-outline(var(--shadow-primary), var(--numbers-2));
+  }
+}

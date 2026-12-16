@@ -48,7 +48,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../../components/content/typography`, `./default.module.scss`.
+- Локальные imports: `../../../../components/content/typography`, `./default.module.css`.
 
 ## Правила изменений
 

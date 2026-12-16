@@ -58,7 +58,7 @@ Icon-only action primitive для компактных кнопок инстру
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../../icons`, `../../../feedback/animate`, `./default.module.scss`.
+- Локальные imports: `../../../../../../icons`, `../../../feedback/animate`, `./default.module.css`.
 
 ## Правила изменений
 
@@ -76,7 +76,7 @@ Icon-only action primitive для компактных кнопок инстру
 
 ## Технический долг
 
-- Поддерживать visual matrix story для `style x target x disabled/inProcess`, чтобы не терять состояние icon-only кнопки при изменениях SCSS.
+- Поддерживать visual matrix story для `style x target x disabled/inProcess`, чтобы не терять состояние icon-only кнопки при изменениях CSS.
 
 ## Проверка
 

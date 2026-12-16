@@ -4,7 +4,7 @@ import cn from 'classnames';
 import { OverlayDialog, useOverlayDialogContext } from '../../../systems/floating/internals/overlay-dialog';
 import type { TOverlayCloseReason } from '../../../systems/floating/internals/overlay-dialog';
 
-import s from './modal.module.scss';
+import s from './modal.module.css';
 
 interface IProps {
   closeOnEscape?: boolean;

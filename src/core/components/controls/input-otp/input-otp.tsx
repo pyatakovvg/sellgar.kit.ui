@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import cn from 'classnames';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   value: string;
@@ -63,6 +63,22 @@ export const InputOtp: React.FC<IProps> = ({
     }
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>, index: number) => {
+    e.preventDefault();
+    const pasted = e.clipboardData
+      .getData('text')
+      .replace(/\D/g, '')
+      .slice(0, length - index);
+    if (!pasted) return;
+
+    const chars = toArray(value);
+    pasted.split('').forEach((char, i) => {
+      chars[index + i] = char;
+    });
+    onChange(toString(chars));
+    focusInput(Math.min(index + pasted.length, length - 1));
+  };
+
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     e.currentTarget.select();
   };
@@ -85,7 +101,7 @@ export const InputOtp: React.FC<IProps> = ({
     return () => {
       abortController.abort('unmount');
     };
-  }, []);
+  }, [onChange]);
 
   useEffect(() => {
     if (autoFocus) {
@@ -107,9 +123,11 @@ export const InputOtp: React.FC<IProps> = ({
             className={cn(s.input, target === 'destructive' && s.error)}
             maxLength={1}
             inputMode="numeric"
+            autoComplete="one-time-code"
             value={toArray(value)[index] || ''}
             onInput={(e: React.FormEvent<HTMLInputElement>) => handleSingleInput(e.currentTarget.value, index)}
             onKeyDown={(e) => handleKeyPress(e, index)}
+            onPaste={(e) => handlePaste(e, index)}
             onFocus={handleFocus}
             autoFocus={index === 0}
             name={name ? `name.${index}` : undefined}

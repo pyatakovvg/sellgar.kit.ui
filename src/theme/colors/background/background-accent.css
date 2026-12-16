@@ -2,7 +2,7 @@
   --background-accent-gray: var(--colors-gray-1);
   --background-accent-gray-subtle: var(--colors-gray-2);
   --background-accent-gray-accent: var(--colors-gray-8);
-  --background-accent-gray-bold: var(--colors-base-dark-1);
+  --background-accent-gray-bold: var(--colors-gray-10);
 
   --background-accent-blue: var(--colors-blue-1);
   --background-accent-blue-subtle: var(--colors-blue-2);
@@ -33,7 +33,7 @@
   --background-accent-gray: var(--colors-gray-13);
   --background-accent-gray-subtle: var(--colors-gray-12);
   --background-accent-gray-accent: var(--colors-gray-9);
-  --background-accent-gray-bold: var(--colors-base-white);
+  --background-accent-gray-bold: var(--colors-gray-11);
 
   --background-accent-blue: var(--colors-blue-13);
   --background-accent-blue-subtle: var(--colors-blue-12);

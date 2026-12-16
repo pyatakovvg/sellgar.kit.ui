@@ -9,7 +9,7 @@ import { Floating } from '../../../../systems/floating';
 import { useOptions } from './hooks/use-options.hook.ts';
 import { OptionList } from './option-list';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IBaseProps<TOption> extends Omit<
   React.ComponentProps<typeof SelectInput>,

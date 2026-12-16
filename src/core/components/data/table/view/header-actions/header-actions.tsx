@@ -2,7 +2,7 @@ import React from 'react';
 
 import { More2FillIcon, Popover } from '../../shared';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableColumnActionModel } from '../../runtime';
 

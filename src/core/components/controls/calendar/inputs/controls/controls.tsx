@@ -2,7 +2,7 @@ import React from 'react';
 
 import { Button } from '../../../../action/button';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   onApply: () => void;

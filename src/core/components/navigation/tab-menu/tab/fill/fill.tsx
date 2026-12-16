@@ -1,9 +1,10 @@
 import React from 'react';
 
 import { Typography } from '../../../../content/typography';
+import { Badge } from '../../../../status/badge';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   size?: 'lg' | 'md' | 'sm';
@@ -15,16 +16,12 @@ interface IProps {
   ariaControls: string;
   leadIcon?: React.ReactNode;
   tailIcon?: React.ReactNode;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   onClick?(): void;
   disabled?: boolean;
 }
 
-export const FillTab: React.FC<IProps> = ({
-  size = 'lg',
-  shape = 'rounded',
-  ...props
-}) => {
+export const FillTab: React.FC<IProps> = ({ size = 'lg', shape = 'rounded', ...props }) => {
   const className = React.useMemo(
     () =>
       cn(

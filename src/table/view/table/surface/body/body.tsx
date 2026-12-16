@@ -3,7 +3,7 @@ import React from 'react';
 import { useTableEnvironment, useTableSnapshot } from '../../context/table-context';
 import { Row } from './row';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const Body: React.FC = () => {
   const environment = useTableEnvironment();

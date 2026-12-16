@@ -3,7 +3,7 @@ import React from 'react';
 import { Checkbox } from '../../../../core/components/controls/checkbox';
 import { useTableEnvironment } from '../context/table-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   rowId?: string;

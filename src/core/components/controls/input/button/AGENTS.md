@@ -59,7 +59,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../../icons`, `../../../feedback/animate`, `./button-icon`, `./default.module.scss`.
+- Локальные imports: `../../../../../../icons`, `../../../feedback/animate`, `./button-icon`, `./default.module.css`.
 
 ## Правила изменений
 

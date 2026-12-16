@@ -8,7 +8,7 @@ import { TableSortIconView } from '../sort-icon';
 import { getTablePinnedStyle } from '../shared';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableColumnId, TableColumnLayoutSnapshot, TableSelectionSnapshot, TableTextAlign } from '../../runtime';
 

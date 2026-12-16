@@ -1,9 +1,9 @@
-import { Typography } from '../../content';
+import { Typography } from '../../../components';
 
 import React from 'react';
 import cn from 'classnames';
 
-import css from './nav-bar.module.scss';
+import css from './nav-bar.module.css';
 
 const NavBarComponent: React.FC<React.PropsWithChildren> = (props) => {
   return <div className={css.wrapper}>{props.children}</div>;

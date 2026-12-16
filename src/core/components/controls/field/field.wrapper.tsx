@@ -1,6 +1,6 @@
 import React from 'react';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 const Label: React.FC<React.PropsWithChildren> = (props) => {
   return <div className={s.label}>{props.children}</div>;

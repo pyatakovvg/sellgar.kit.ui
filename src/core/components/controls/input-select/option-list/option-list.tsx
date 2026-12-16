@@ -9,7 +9,7 @@ import { Animate } from '../../../feedback/animate';
 import { Loader4FillIcon } from '../../../../../icons';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 import pagination from './pagination.module.css';
 
 import type { TFloatingListElementProps } from '../../../../systems/floating';

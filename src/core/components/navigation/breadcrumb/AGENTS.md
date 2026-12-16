@@ -27,7 +27,7 @@
 - Public/local entrypoint: `src/core/components/navigation/breadcrumb/index.ts`.
 - Source: `src/core/components/navigation/breadcrumb/breadcrumb.tsx`.
 - Internal item source: `src/core/components/navigation/breadcrumb/item/breadcrumb-item.tsx`.
-- Internal item styles: `src/core/components/navigation/breadcrumb/item/default.module.scss`.
+- Internal item styles: `src/core/components/navigation/breadcrumb/item/default.module.css`.
 - Internal item docs: `src/core/components/navigation/breadcrumb/item/AGENTS.md`.
 - Root-компонент принимает модель `items`, вычисляет current item и наличие
   divider по позиции элемента в `items`.
@@ -65,7 +65,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `./item`, `./default.module.scss`.
+- Локальные imports: `./item`, `./default.module.css`.
 
 ## Правила изменений
 

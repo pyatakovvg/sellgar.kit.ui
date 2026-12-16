@@ -6,5 +6,5 @@
   checked/mixed; не использовать state как React key.
 - Flex-root убирает строчный baseline-зазор kit Checkbox. Header/body cells
   центрируют фактическую высоту контрола, без текстового места под baseline.
-  Локальные стили находятся в default.module.scss.
+  Локальные стили находятся в default.module.css.
 - Checkbox/input/label изолированы от row events существующим interactive guard.

@@ -3,7 +3,7 @@ import React from 'react';
 import { Dot } from '../../dot';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 type TDotColor = React.ComponentProps<typeof Dot>['color'];
 type TDotSize = React.ComponentProps<typeof Dot>['size'];

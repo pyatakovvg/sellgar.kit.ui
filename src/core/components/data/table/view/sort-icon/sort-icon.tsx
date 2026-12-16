@@ -2,7 +2,7 @@ import React from 'react';
 
 import { ArrowDownSFillIcon, ArrowUpSFillIcon, ExpandUpDownIcon } from '../../shared';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableColumnSortSnapshot } from '../../runtime';
 

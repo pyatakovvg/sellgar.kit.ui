@@ -14,7 +14,7 @@ import { mergeRefs } from './merge-refs';
 import { ThumbMotion } from './thumb-motion';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 const MIN_THUMB_SIZE = 24;
 const HIDE_DELAY_MS = 700;

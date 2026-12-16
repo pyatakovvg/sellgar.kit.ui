@@ -4,7 +4,7 @@ import { ArrowLeftSLineIcon, ArrowRightSLineIcon } from '../../../../../icons';
 
 import { Typography } from '../../../content/typography';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   year: number;

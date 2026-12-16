@@ -9,7 +9,7 @@ import { Inputs } from './inputs';
 
 import { getCalendarDays } from './utils/get-days.utils.ts';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 const defaultMonths = [
   'Январь',

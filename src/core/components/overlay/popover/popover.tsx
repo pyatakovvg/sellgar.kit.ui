@@ -18,10 +18,10 @@ import {
 import React from 'react';
 
 import { More2FillIcon } from '../../../../icons';
-import { DropDownWrapper } from '../../../systems';
+import { DropDownWrapper } from '../../..';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   initialOpen?: boolean;
@@ -113,7 +113,6 @@ const PopoverWrapper: React.FC<React.PropsWithChildren<IProps>> = ({ children, .
 interface ITriggerProps {
   icon?: React.ReactNode;
   ariaLabel?: string;
-  role?: 'button';
   tabIndex?: number;
   onFocus?(event: React.FocusEvent<HTMLDivElement>): void;
   onBlur?(event: React.FocusEvent<HTMLDivElement>): void;
@@ -124,7 +123,6 @@ interface ITriggerProps {
 const Trigger: React.FC<ITriggerProps> = ({
   icon = <More2FillIcon />,
   ariaLabel,
-  role,
   tabIndex,
   onFocus,
   onBlur,
@@ -149,12 +147,7 @@ const Trigger: React.FC<ITriggerProps> = ({
   return (
     <div
       className={s.wrapper}
-      {...popover.interactions.getReferenceProps({
-        onFocus,
-        onBlur,
-        onKeyDown: handleKeyDown,
-        ...(role ? { role } : {}),
-      })}
+      {...popover.interactions.getReferenceProps({ onFocus, onBlur, onKeyDown: handleKeyDown })}
       aria-label={ariaLabel}
       tabIndex={tabIndex}
       ref={popover.floating.refs.setReference}

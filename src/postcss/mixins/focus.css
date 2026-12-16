@@ -1,0 +1,30 @@
+@mixin --focus-outline(--color: var(--shadow-primary), --offset: 0) {
+  outline: var(--numbers-2) solid var(--color);
+  outline-offset: var(--offset);
+}
+
+@mixin --focus-outline-rest(--offset: 0) {
+  @apply --focus-outline(transparent, var(--offset));
+
+  @media (forced-colors: active) {
+    outline-style: none;
+  }
+}
+
+@mixin --focus-input(--color: var(--shadow-primary)) {
+  @apply --focus-outline-rest;
+
+  &:focus,
+  &:has(:is(input, textarea):focus) {
+    @apply --focus-outline(var(--color));
+  }
+}
+
+@mixin --focus-control(--color: var(--shadow-primary), --offset: var(--numbers-2)) {
+  @apply --focus-outline-rest(var(--offset));
+
+  &:focus-visible,
+  &:has(:focus-visible) {
+    @apply --focus-outline(var(--color), var(--offset));
+  }
+}

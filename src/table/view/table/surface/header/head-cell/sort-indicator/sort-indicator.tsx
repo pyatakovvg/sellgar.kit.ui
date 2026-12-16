@@ -4,7 +4,7 @@ import { ArrowDownSFillIcon, ArrowUpSFillIcon, ExpandUpDownIcon } from '../../..
 import { useTableEnvironment } from '../../../../context/table-context';
 import { useHeadCellColumn } from '../context/head-cell-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const SortIndicator: React.FC = () => {
   const environment = useTableEnvironment();

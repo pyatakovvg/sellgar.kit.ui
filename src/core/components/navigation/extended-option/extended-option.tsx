@@ -8,7 +8,7 @@ import { Badge } from '../../status/badge';
 import { ExtendedOptionAvatar } from './avatar';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 type TExtendedOptionSize = 'md' | 'lg';
 
@@ -19,6 +19,7 @@ export interface IExtendedOptionProps extends Omit<React.HTMLAttributes<HTMLDivE
   disabled?: boolean;
   expandable?: boolean;
   focused?: boolean;
+  focusVisible?: boolean;
   hovered?: boolean;
   label: React.ReactNode;
   leadIcon?: React.ReactNode;
@@ -35,6 +36,7 @@ const ExtendedOptionComponent: React.FC<IExtendedOptionProps> = ({
   disabled,
   expandable,
   focused,
+  focusVisible,
   hovered,
   label,
   leadIcon,
@@ -49,12 +51,13 @@ const ExtendedOptionComponent: React.FC<IExtendedOptionProps> = ({
       cn(s.wrapper, {
         [s.active]: active,
         [s.hovered]: hovered,
-        [s.focused]: focused,
+        [s.focused]: focusVisible ?? focused,
+        [s.managedFocus]: focusVisible !== void 0,
         [s.disabled]: disabled,
         [s['size--lg']]: size === 'lg',
         [s['size--md']]: size === 'md',
       }),
-    [active, disabled, focused, hovered, size],
+    [active, disabled, focused, focusVisible, hovered, size],
   );
   const leadIconClassName = React.useMemo(
     () =>

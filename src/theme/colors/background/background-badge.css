@@ -23,20 +23,21 @@
   --background-badge-purple-disabled: var(--colors-purple-1);
   --background-badge-purple-accent: var(--colors-purple-8);
 
-  --background-badge-white: var(--colors-base-white);
-  --background-badge-white-disabled: var(--colors-base-white);
+  --background-badge-white: var(--colors-white-13);
+  --background-badge-white-disabled: var(--colors-white-13);
   --background-badge-white-accent: var(--colors-base-white);
 
-  --background-badge-surface: var(--colors-base-white);
+  --background-badge-surface: var(--colors-white-13);
 
   --background-badge-primary: var(--additional-tiyn-2);
-  --background-badge-primary-desabled: var(--additional-tiyn-1);
+  --background-badge-primary-disabled: var(--additional-tiyn-1);
+  --background-badge-primary-desabled: var(--background-badge-primary-disabled);
   --background-badge-primary-accent: var(--additional-tiyn-8);
 }
 
 :root[data-theme='dark'] {
   --background-badge-gray: var(--colors-white-3);
-  --background-badge-gray-disabled: var(--colors-gray-1);
+  --background-badge-gray-disabled: var(--colors-white-2);
   --background-badge-gray-accent: var(--colors-gray-7);
 
   --background-badge-blue: var(--colors-blue-5a);
@@ -59,13 +60,14 @@
   --background-badge-purple-disabled: var(--colors-purple-3a);
   --background-badge-purple-accent: var(--colors-purple-8);
 
-  --background-badge-white: var(--colors-base-white);
+  --background-badge-white: var(--colors-white-13);
   --background-badge-white-disabled: var(--colors-white-6);
   --background-badge-white-accent: var(--colors-gray-12);
 
   --background-badge-surface: var(--colors-gray-12);
 
   --background-badge-primary: var(--additional-tiyn-5a);
-  --background-badge-primary-desabled: var(--additional-tiyn-3a);
+  --background-badge-primary-disabled: var(--additional-tiyn-3a);
+  --background-badge-primary-desabled: var(--background-badge-primary-disabled);
   --background-badge-primary-accent: var(--additional-tiyn-8);
 }

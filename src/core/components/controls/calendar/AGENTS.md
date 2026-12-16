@@ -73,8 +73,8 @@ Interaction-компонент календаря с выбором даты, м
 
 ## Зависимости
 
-- Внешние runtime imports: `moment-timezone`, `react`, `moment`.
-- Локальные imports: `./day`, `./day-disabled`, `./week-day`, `./header`, `./inputs`, `./utils/get-days.utils.ts`, `./default.module.scss`.
+- Внешние runtime imports: `react`, `moment-timezone`.
+- Локальные imports: `./day`, `./day-disabled`, `./week-day`, `./header`, `./inputs`, `./utils/get-days.utils.ts`, `./default.module.css`.
 
 ## Правила изменений
 

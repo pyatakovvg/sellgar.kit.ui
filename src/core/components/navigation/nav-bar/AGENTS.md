@@ -49,7 +49,7 @@ Navigation interaction для верхней панели приложения.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../components`, `./nav-bar.module.scss`.
+- Локальные imports: `../../../components`, `./nav-bar.module.css`.
 
 ## Правила изменений
 

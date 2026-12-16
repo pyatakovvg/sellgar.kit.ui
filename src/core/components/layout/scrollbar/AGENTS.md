@@ -72,7 +72,7 @@ Interaction AGENTS.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `react-dom`, `classnames`.
-- Локальные imports: `./default.module.scss`, `./geometry`, `./hooks`, `./thumb-motion`.
+- Локальные imports: `./default.module.css`, `./geometry`, `./hooks`, `./thumb-motion`.
 
 ## Правила изменений
 

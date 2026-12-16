@@ -1,20 +1,21 @@
 import React from 'react';
+import moment from 'moment-timezone';
 
 import { CalendarLineIcon } from '../../../../icons';
-import moment from 'moment-timezone';
 
 import { Calendar } from '../calendar';
 import { SelectInput } from '../../../systems/floating/internals/select-input';
 import { Popover } from '../../overlay/popover';
+import { Badge } from '../../status/badge';
 
 import { Option } from './option';
 import { Placeholder } from './placeholder';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps {
   tailIcon?: React.ReactNode;
-  badge?: string | number;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   size?: 'xs' | 'md';
   target?: 'destructive';
   value?: string;

@@ -4,7 +4,7 @@ import { Loader4FillIcon } from '../../../../icons';
 
 import { Animate } from '../animate';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const Spinner: React.FC = () => {
   return (

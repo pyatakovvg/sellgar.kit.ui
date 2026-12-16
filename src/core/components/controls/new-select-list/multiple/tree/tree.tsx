@@ -6,15 +6,15 @@ import { useTree } from '../../../../../systems/tree';
 import type { ITreeEntry } from '../../../../../systems/tree';
 import {
   findSelectedTreeEntries,
-  getSelectableTreeLeaves,
-  getTreeSelectionStates,
+  getTreeSelectionStrategy,
   toggleTreeValues,
 } from '../../../../../systems/tree-selection';
+import type { TTreeSelectionBehavior } from '../../../../../systems/tree-selection';
 
 import { useTreeFocus } from './hooks/use-tree-focus.hook';
 import { TreeNode } from './tree-node';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IBaseProps<TOption> extends Omit<
   React.ComponentProps<'div'>,
@@ -26,6 +26,7 @@ interface IBaseProps<TOption> extends Omit<
   isOptionDisabled?(option: TOption): boolean;
   disabled?: boolean;
   defaultExpanded?: boolean;
+  behavior?: TTreeSelectionBehavior;
   emptyText?: string;
   renderOption?(
     option: TOption,
@@ -79,34 +80,37 @@ const mapRootProps = <TOption, TResult>({
   onChange: _onChange,
   renderOption: _renderOption,
   ...props
-}: Omit<IProps<TOption, TResult>, 'disabled' | 'defaultExpanded' | 'emptyText'>) => props;
+}: Omit<IProps<TOption, TResult>, 'disabled' | 'defaultExpanded' | 'behavior' | 'emptyText'>) => props;
 
 export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
   disabled = false,
   defaultExpanded = true,
+  behavior = 'cascade',
   emptyText = 'Нет данных',
   ...props
 }: IProps<TOption, TResult>): React.ReactElement => {
   const tree = useTree(props.options, props.resolveChildren, defaultExpanded, props.isOptionDisabled);
+  const strategy = getTreeSelectionStrategy(behavior);
+  const options = strategy.getOptions(tree.entries);
   const selectedEntries =
     props.resolveKey === void 0
-      ? findSelectedTreeEntries(tree.entries, props.value, resolveOption, props.isValueEqual)
-      : findSelectedTreeEntries(tree.entries, props.value, props.resolveKey, props.isValueEqual);
+      ? findSelectedTreeEntries(options, props.value, resolveOption, props.isValueEqual)
+      : findSelectedTreeEntries(options, props.value, props.resolveKey, props.isValueEqual);
   const selectedIds = new Set(selectedEntries.map((entry) => entry.id));
-  const states = getTreeSelectionStates(tree.entries, selectedIds);
+  const states = strategy.getStates(tree.entries, selectedIds);
   const focus = useTreeFocus(tree, selectedIds, disabled);
   const treeId = React.useId();
 
   const handleCheck = (id: string): void => {
     if (disabled) return;
-    const leaves = getSelectableTreeLeaves(tree.entries, id);
-    if (leaves.length === 0) return;
+    const targets = strategy.getTargets(tree.entries, id);
+    if (targets.length === 0) return;
     focus.focus(id);
     if (props.resolveKey === void 0) {
       props.onChange?.(
         toggleTreeValues(
           props.value,
-          leaves.map((entry) => entry.option),
+          targets.map((entry) => entry.option),
           props.isValueEqual,
         ),
       );
@@ -115,7 +119,7 @@ export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
       props.onChange?.(
         toggleTreeValues(
           props.value,
-          leaves.map((entry) => resolveKey(entry.option)),
+          targets.map((entry) => resolveKey(entry.option)),
           props.isValueEqual,
         ),
       );
@@ -126,10 +130,9 @@ export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
     const branch = entry.childrenIds.length > 0;
     const expanded = tree.expandedIds.has(entry.id);
     const state = states.get(entry.id);
-    const checked =
-      selectedIds.has(entry.id) || (state !== void 0 && state.total > 0 && state.selected === state.total);
-    const indeterminate = state !== void 0 && state.selected > 0 && state.selected < state.total;
-    const selectionDisabled = disabled || entry.disabled || state?.total === 0;
+    const checked = state?.checked === true;
+    const indeterminate = state?.indeterminate === true;
+    const selectionDisabled = disabled || state?.disabled === true;
     const id = `${treeId}-${entry.id}`;
     const onCheck = (): void => handleCheck(entry.id);
     const onToggle = (): void => {
@@ -139,6 +142,7 @@ export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
     };
     return {
       id,
+      focusVisible: focus.isFocusVisible(entry.id),
       label: props.resolveValue(entry.option),
       branch,
       expanded,
@@ -146,7 +150,7 @@ export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
       indeterminate,
       disabled: selectionDisabled,
       toggleDisabled: disabled,
-      count: state?.total ?? 0,
+      count: state?.availableCount ?? 0,
       children: expanded
         ? entry.childrenIds.flatMap((childId) => {
             const child = tree.entriesById.get(childId);
@@ -162,7 +166,7 @@ export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
         isBranch: branch,
         isExpanded: expanded,
         isIndeterminate: indeterminate,
-        availableCount: state?.total ?? 0,
+        availableCount: state?.availableCount ?? 0,
         onCheck,
         onToggle,
       }),
@@ -204,6 +208,14 @@ export const MultipleTreeSelectList: IComponent = <TOption, TResult = TOption>({
       aria-multiselectable={true}
       className={s.wrapper}
       role={'tree'}
+      onPointerDownCapture={(event) => {
+        props.onPointerDownCapture?.(event);
+        focus.handlePointerDownCapture();
+      }}
+      onKeyDownCapture={(event) => {
+        props.onKeyDownCapture?.(event);
+        focus.handleKeyDownCapture(event);
+      }}
       onFocusCapture={(event) => {
         props.onFocusCapture?.(event);
         focus.handleFocusCapture(event);

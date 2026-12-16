@@ -1,0 +1,19 @@
+:root {
+  --chart-1: var(--colors-blue-9);
+  --chart-2: var(--colors-blue-6);
+  --chart-3: var(--colors-blue-4);
+  --chart-4: var(--colors-blue-12);
+  --chart-5: var(--colors-purple-9);
+  --chart-6: var(--colors-purple-6);
+  --chart-7: var(--colors-purple-4);
+}
+
+:root[data-theme='dark'] {
+  --chart-1: var(--colors-blue-9);
+  --chart-2: var(--colors-blue-6);
+  --chart-3: var(--colors-blue-4);
+  --chart-4: var(--colors-blue-12);
+  --chart-5: var(--colors-purple-9);
+  --chart-6: var(--colors-purple-6);
+  --chart-7: var(--colors-purple-4);
+}

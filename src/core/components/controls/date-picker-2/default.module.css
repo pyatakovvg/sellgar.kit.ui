@@ -1,0 +1,33 @@
+.trigger {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tail {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--numbers-4);
+}
+
+.clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-base-secondary);
+  cursor: pointer;
+}
+
+.calendar {
+  display: block;
+  padding: var(--numbers-12);
+}
+
+.with-time {
+  min-width: calc(var(--numbers-320) + var(--numbers-120));
+}
+
+.with-seconds {
+  min-width: calc(var(--numbers-320) + var(--numbers-176));
+}

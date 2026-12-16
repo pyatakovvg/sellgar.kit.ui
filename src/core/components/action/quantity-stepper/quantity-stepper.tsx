@@ -5,7 +5,7 @@ import { AddLineIcon, DeleteBinLineIcon, Loader4FillIcon, SubtractLineIcon } fro
 import { Animate } from '../../feedback/animate';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   shape?: 'rounded' | 'pill';

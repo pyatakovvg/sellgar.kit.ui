@@ -3,7 +3,7 @@ import React from 'react';
 import { Badge } from '../../../status/badge';
 
 import cn from 'classnames';
-import s from './button.module.scss';
+import s from './button.module.css';
 
 type TBadgeProps = React.ComponentProps<typeof Badge>;
 
@@ -13,7 +13,7 @@ export interface IProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElemen
   shape?: 'rounded' | 'pill';
   leadIcon?: React.ReactNode;
   tailIcon?: React.ReactNode;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<TBadgeProps, typeof Badge>;
 }
 
 const useBadgeSize = (size: IProps['size']): TBadgeProps['size'] => {
@@ -70,7 +70,7 @@ export const Button: React.FC<IProps> = ({
         <div className={s.badge}>
           {React.Children.map(badge, (child) => {
             if (React.isValidElement(child)) {
-              const childElement = child as React.ReactElement<TBadgeProps>;
+              const childElement = child as React.ReactElement<TBadgeProps, typeof Badge>;
 
               return React.cloneElement(childElement, {
                 size: badgeSize,

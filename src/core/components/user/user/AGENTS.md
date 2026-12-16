@@ -33,14 +33,15 @@ User composition для отображения пользователя, avatar/
 - `export { User } from './user.tsx';`
 - Consumer import: `import { User } from '@sellgar/kit'` или compound API ближайшего public-компонента.
 - Exported/source names: `User`.
-- Props из `IProps`: `name`, `caption`, `badge`, `avatarColor`, `avatarTheme`, `hideUser`, `onClick`.
+- Props из `IProps`: `name`, `caption`, `badge`, `avatarColor`, `avatarTheme`, `hideUser`, `onClick`, `ref`.
+- С `onClick` — `role="button"`, `tabIndex=0`, Enter/Space. Фокус с клавиатуры: скруглённый фон `--background-overlay-active-normal` и `@apply --focus-control`. Отступы разделены на `margin` (`0 --numbers-8 --numbers-8`) и `padding` (`--numbers-4 --numbers-8`): высота как у пункта меню сайдбара: подсветка и кольцо совпадают по ширине с пунктами меню и не налезают на границу сайдбара.
 - Локальные parts: `name`.
 
 ## Контракт изменения
 
 - Не менять локальные exports (`export { User } from './user.tsx';`) без оценки public API.
 - Так как узел достижим через barrel chain `@sellgar/kit`, изменение имени компонента, props или exported types может быть breaking change.
-- Props contract: `name`, `caption`, `badge`, `avatarColor`, `avatarTheme`, `hideUser`, `onClick`. Новые/изменённые props нужно отражать в story и документации.
+- Props contract: `name`, `caption`, `badge`, `avatarColor`, `avatarTheme`, `hideUser`, `onClick`, `ref`. Новые/изменённые props нужно отражать в story и документации.
 
 ## Фактическое поведение
 
@@ -49,7 +50,7 @@ User composition для отображения пользователя, avatar/
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `./name`, `../../..`, `./default.module.scss`.
+- Локальные imports: `./name`, `../../..`, `./default.module.css`.
 
 ## Правила изменений
 

@@ -8,7 +8,7 @@ import { ListScroll } from '../../list-scroll';
 import { DropDownWrapper } from '../../../../../systems/floating';
 
 import cn from 'classnames';
-import s from './sheet-surface.module.scss';
+import s from './sheet-surface.module.css';
 
 import type { TFloatingListElementProps } from '../../../../../systems/floating';
 

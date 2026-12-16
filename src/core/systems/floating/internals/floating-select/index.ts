@@ -1,2 +1,2 @@
-export { Select } from './select.tsx';
-export type { TSelectContext } from './select.tsx';
+export { FloatingSelect } from './floating-select.tsx';
+export type { TSelectContext } from './floating-select.tsx';

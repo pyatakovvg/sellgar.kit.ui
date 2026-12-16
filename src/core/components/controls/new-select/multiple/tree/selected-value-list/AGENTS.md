@@ -1,7 +1,9 @@
 # SelectedValueList
 
-Приватная визуальная коллекция выбранных листьев MultipleTreeSelect, перенесённая
+Приватная визуальная коллекция выбранных опций MultipleTreeSelect, перенесённая
 из существующего multiple. Не хранит и не преобразует бизнес-value. Получает
 исходные опции со стабильными внутренними id, string|number resolveValue,
-renderSelectedOption/renderOverflow и команду удаления конкретного листа.
+renderSelectedOption/renderOverflow и команду удаления конкретной опции.
+В cascade опции — листья; в independent также ветви. Коллекция не зависит
+от стратегии и не фильтрует элементы по наличию дочерних узлов.
 Стандартный вид использует Badge и существующую remove-иконку.

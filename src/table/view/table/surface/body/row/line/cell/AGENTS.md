@@ -26,6 +26,11 @@
 
 - Grid placement и pin coordinates применяет browser TablePresentation; React inline geometry здесь не задавать.
 
+- Измерительная и обычная роли используют один keyed Cell и постоянный Provider.
+  Роль скрыта через общий приватный CSS Module `styles/measurement.module.css`, aria-hidden и inert. При смене роли
+  browser снимает собственные прежние inline coordinates; !important не используется.
+  measurementPass повторно регистрирует переиспользованный источник для новой выборки.
+
 - Внутренний компенсатор не измеряет контент и не имеет controls. При положительной
   ширине сохраняет фон/разделители ячейки без контентных отступов; при нулевой не монтируется.
 

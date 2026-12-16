@@ -5,7 +5,7 @@ import { FormattedInput, FormattedInputAmountPlugin } from '../formatted-input';
 import { Badge } from '../../status/badge';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 const DEFAULT_LOCALE = 'ru-RU';
 
@@ -41,7 +41,7 @@ type TInputSpellCheck = boolean | 'false' | 'true';
 
 export interface IInputAmount2Props {
   autoFocus?: boolean;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   button?: TInputButtonElement;
   defaultValue?: string;
   disabled?: boolean;
@@ -193,7 +193,7 @@ export const InputAmount2Component: React.FC<IInputAmount2Props> = (componentPro
         <div className={s.badge}>
           {React.Children.map(badge, (child) => {
             if (React.isValidElement(child)) {
-              const badgeNode = child as React.ReactElement<React.ComponentProps<typeof Badge>>;
+              const badgeNode = child as React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
 
               return React.cloneElement(badgeNode, { size: 'sm', disabled: props.disabled });
             }

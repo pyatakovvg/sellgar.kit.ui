@@ -8,7 +8,7 @@ import { Badge } from '../../status/badge';
 import { SelectOptionAvatar } from './avatar';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export type TSelectOptionSelection = 'single' | 'multiple';
 

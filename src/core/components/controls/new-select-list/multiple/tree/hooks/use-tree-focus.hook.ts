@@ -7,6 +7,8 @@ export const useTreeFocus = <TOption>(
   selectedIds: ReadonlySet<string>,
   disabled: boolean,
 ) => {
+  const [focusVisibleId, setFocusVisibleId] = React.useState<string>();
+  const inputMethod = React.useRef<'pointer' | 'keyboard'>(void 0);
   const elements = React.useRef(new Map<string, HTMLDivElement>());
   const pendingFocusId = React.useRef<string>(void 0);
   const focusOwner = React.useRef<{
@@ -78,11 +80,31 @@ export const useTreeFocus = <TOption>(
   const handleFocusCapture = (event: React.FocusEvent<HTMLDivElement>): void => {
     const entry = tree.visibleEntries.find((entry) => elements.current.get(entry.id)?.contains(event.target));
     focusOwner.current = { root: event.currentTarget, target: event.target, id: entry?.id };
+    const keyboard =
+      inputMethod.current === 'keyboard' || (inputMethod.current === void 0 && event.target.matches(':focus-visible'));
+    setFocusVisibleId(
+      keyboard && entry !== void 0 && elements.current.get(entry.id) === event.target ? entry.id : void 0,
+    );
   };
 
   const handleBlurCapture = (event: React.FocusEvent<HTMLDivElement>): void => {
-    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget))
+    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
       focusOwner.current = void 0;
+      inputMethod.current = void 0;
+      setFocusVisibleId(void 0);
+    }
+  };
+
+  const handlePointerDownCapture = (): void => {
+    inputMethod.current = 'pointer';
+    setFocusVisibleId(void 0);
+  };
+
+  const handleKeyDownCapture = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta') return;
+    inputMethod.current = 'keyboard';
+    const owner = focusOwner.current;
+    setFocusVisibleId(owner?.id !== void 0 && elements.current.get(owner.id) === owner.target ? owner.id : void 0);
   };
 
   const focus = (id: string): void => {
@@ -125,5 +147,17 @@ export const useTreeFocus = <TOption>(
     else elements.current.set(id, element);
   };
 
-  return { tabStopId, register, focus, handleKeyDown, handleFocusCapture, handleBlurCapture };
+  const isFocusVisible = (id: string): boolean => !disabled && focusVisibleId === id;
+
+  return {
+    tabStopId,
+    register,
+    focus,
+    isFocusVisible,
+    handleKeyDown,
+    handleFocusCapture,
+    handleBlurCapture,
+    handlePointerDownCapture,
+    handleKeyDownCapture,
+  };
 };

@@ -18,6 +18,8 @@
   --text-status-primary: var(--additional-tiyn-8);
   --text-status-primary-secondary: var(--additional-tiyn-7a);
   --text-status-primary-tertiary: var(--additional-tiyn-5a);
+  --text-status-info-hover: #133a9a;
+  --text-status-info-disabled: rgba(51, 104, 240, 0.3);
 }
 
 :root[data-theme='dark'] {
@@ -27,17 +29,19 @@
 
   --text-status-success: var(--colors-green-8);
   --text-status-success-secondary: var(--colors-green-8a);
-  --text-status-success-tertiary: var(--colors-green-6a);
+  --text-status-success-tertiary: var(--colors-green-5a);
 
   --text-status-warning: var(--colors-orange-8);
   --text-status-warning-secondary: var(--colors-orange-8a);
-  --text-status-warning-tertiary: var(--colors-orange-6a);
+  --text-status-warning-tertiary: var(--colors-orange-5a);
 
   --text-status-info: var(--colors-blue-8);
   --text-status-info-secondary: var(--colors-blue-8a);
-  --text-status-info-tertiary: var(--colors-blue-6a);
+  --text-status-info-tertiary: var(--colors-blue-5a);
 
   --text-status-primary: var(--additional-tiyn-8);
   --text-status-primary-secondary: var(--additional-tiyn-1);
   --text-status-primary-tertiary: var(--additional-tiyn-1);
+  --text-status-info-hover: #1d54e2;
+  --text-status-info-disabled: rgba(51, 104, 240, 0.3);
 }

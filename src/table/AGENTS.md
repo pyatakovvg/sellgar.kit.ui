@@ -112,7 +112,7 @@
   внутри себя: nested Table независима; собственный вложенный provider разрешён.
 - Чекбоксы изолированы от row events нативным interactive guard. Состояние checked
   не используется как React key: изменение выбора не перемонтирует input.
-- Проверки алгоритмов и browser/runtime: ../../node_modules/.bin/vitest run --config vitest.table.config.ts из пакета кита. TypeScript: ../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false.
+- Проверки алгоритмов и browser/runtime: yarn test:table из library/kit. Конфиг и зависимости находятся в репозитории; сравнение с legacy и глубокое дерево входят в общий набор. yarn typecheck проверяет production, yarn typecheck:table дополнительно проверяет таблицу и тесты.
 
 - React получает стабильный render snapshot, browser — актуальный live snapshot.
   Не возвращать непрерывные scroll offsets в React-подписку. Ограниченное окно

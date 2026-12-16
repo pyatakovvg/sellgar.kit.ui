@@ -1,0 +1,42 @@
+.scroller {
+  position: relative;
+  height: calc(var(--calendar-2-title-height) + var(--calendar-2-row-height) * 7);
+  margin: 0 calc(var(--numbers-4) * -1);
+  padding: 0 var(--numbers-4);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.probes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.row-probe {
+  height: var(--calendar-2-row-height);
+}
+
+.title-probe {
+  height: var(--calendar-2-title-height);
+}
+
+.content {
+  position: relative;
+}
+
+.item {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}

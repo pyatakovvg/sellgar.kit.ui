@@ -48,7 +48,7 @@ Browser ограничивает движение мыши вправо види
 Проверка жизненного цикла колонок, из корня sellgar.ui.admin:
 
 ```bash
-../../node_modules/.bin/vitest run --config vitest.table.config.ts src/table/core/layout/__test__
+yarn workspace @sellgar/kit test:table tests/table-columns.test.ts
 ```
 
 Необязательный `Column.onResize={(width) => saveWidth(width)}` получает итоговую
@@ -181,9 +181,10 @@ version; scroll меняет только проекцию. Reconfigure сохр
 Проверки из корня пакета:
 
 ```bash
-../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false
-../../node_modules/.bin/vitest run --config vitest.table.config.ts
-../../node_modules/.bin/vite build
+yarn typecheck
+yarn typecheck:table
+yarn test:table
+yarn build
 ```
 
 ## Дерево и перенос оставшихся consumers
@@ -456,10 +457,10 @@ controller не принимает внешний массив и не испо�
   родителя. Для внешних controls вложенной Table добавьте собственный Provider.
 - Checkbox не вызывает click/doubleClick строки; rowSelected доступен в Cell.render.
 
-Проверки из пакета кита:
+Проверки после штатного yarn install, из library/kit:
 
 ```bash
-../../node_modules/.bin/vitest run --config vitest.table.config.ts src/table/runtime/selection src/table/core/selection
+yarn test:table tests/table-selection.test.ts
 ```
 
 Включены сравнение 2000 операций с прежним SelectionRuntime, режим исключений,

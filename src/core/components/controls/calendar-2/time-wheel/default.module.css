@@ -1,0 +1,50 @@
+.wrapper {
+  position: relative;
+  width: var(--numbers-44);
+  height: calc(var(--calendar-2-row-height) * 5);
+  overflow: hidden;
+  border-radius: var(--measurements-radius-md);
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 70%, transparent 100%);
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  @apply --focus-control;
+}
+
+.highlight {
+  position: absolute;
+  top: calc(var(--calendar-2-row-height) * 2);
+  right: 0;
+  left: 0;
+  height: var(--calendar-2-row-height);
+  border-radius: var(--measurements-radius-md);
+  background: var(--background-surface-neutral-subtle);
+}
+
+.item {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--calendar-2-row-height);
+  color: var(--text-base-tertiary);
+  will-change: transform;
+}
+
+.is-selected {
+  color: var(--text-base-primary);
+}
+
+.is-disabled {
+  cursor: default;
+  opacity: 0.5;
+}

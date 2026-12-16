@@ -1,4 +1,4 @@
-import { FormattedInputEditorState, createFormattedInputEditorState } from '../domain';
+import { FormattedInputEditorState, FormattedInputSelection, createFormattedInputEditorState } from '../domain';
 import { FormattedInputSelectionService } from './selection-service';
 
 import type { TFormattedInputEditorCommand } from './command';
@@ -81,11 +81,15 @@ export class FormattedInputTransactionEngine {
     };
   }
 
-  private _deleteBackward(state: FormattedInputEditorState, command: TFormattedInputEditorCommand): IFormattedInputTransactionResult {
+  private _deleteBackward(
+    state: FormattedInputEditorState,
+    command: TFormattedInputEditorCommand,
+  ): IFormattedInputTransactionResult {
     if (!state.selection.isCollapsed()) {
       return this._replaceSelection(state, command, '');
     }
 
+    const rawValue = state.getRawValue();
     const offset = state.selection.focus.position.rawOffset;
 
     if (offset === 0) {
@@ -95,7 +99,10 @@ export class FormattedInputTransactionEngine {
     return this._replaceRawRange(state, command, offset - 1, offset, '');
   }
 
-  private _deleteForward(state: FormattedInputEditorState, command: TFormattedInputEditorCommand): IFormattedInputTransactionResult {
+  private _deleteForward(
+    state: FormattedInputEditorState,
+    command: TFormattedInputEditorCommand,
+  ): IFormattedInputTransactionResult {
     if (!state.selection.isCollapsed()) {
       return this._replaceSelection(state, command, '');
     }
@@ -110,7 +117,11 @@ export class FormattedInputTransactionEngine {
     return this._replaceRawRange(state, command, offset, offset + 1, '');
   }
 
-  private _replaceSelection(state: FormattedInputEditorState, command: TFormattedInputEditorCommand, text: string): IFormattedInputTransactionResult {
+  private _replaceSelection(
+    state: FormattedInputEditorState,
+    command: TFormattedInputEditorCommand,
+    text: string,
+  ): IFormattedInputTransactionResult {
     const range = state.selection.getRawRange();
 
     return this._replaceRawRange(state, command, range.start, range.end, text);
@@ -143,7 +154,10 @@ export class FormattedInputTransactionEngine {
     };
   }
 
-  private _createNoopTransaction(state: FormattedInputEditorState, command: TFormattedInputEditorCommand): IFormattedInputTransactionResult {
+  private _createNoopTransaction(
+    state: FormattedInputEditorState,
+    command: TFormattedInputEditorCommand,
+  ): IFormattedInputTransactionResult {
     return {
       before: state,
       command,

@@ -4,7 +4,7 @@ import { ScrollContext, useTableEnvironment } from '../../../../context/table-co
 import { ExpandedContent } from '../../../../../../runtime/browser/expanded-content/expanded-content';
 import { useTableRow } from '../context/row-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const Expanded: React.FC = () => {
   const environment = useTableEnvironment();

@@ -57,7 +57,7 @@ Multiline text control primitive.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `./default.module.scss`.
+- Локальные imports: `./default.module.css`.
 
 ## Правила изменений
 

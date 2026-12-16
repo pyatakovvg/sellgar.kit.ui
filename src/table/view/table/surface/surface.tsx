@@ -9,7 +9,7 @@ import { Header } from './header';
 import { Empty } from './empty';
 import { Loading } from './loading';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface SurfaceStyle extends React.CSSProperties {
   '--table-sticky-top': string;

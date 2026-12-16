@@ -7,14 +7,15 @@ import { TreeOption } from './tree-option';
 
 import type { ITreeEntry } from '../../../../../../systems/tree';
 import type { TFloatingListItemState } from '../../../../../../systems/floating';
+import type { ITreeSelectionState } from '../../../../../../systems/tree-selection';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps<TOption> {
   items: readonly TFloatingListItemState<
     { kind: 'select-all'; id: string } | (ITreeEntry<TOption> & { kind: 'option' })
   >[];
-  branchStates: ReadonlyMap<string, { total: number; selected: number }>;
+  nodeStates: ReadonlyMap<string, ITreeSelectionState>;
   expandedIds: ReadonlySet<string>;
   optionsCount: number;
   selectAllEnabled: boolean;
@@ -71,10 +72,11 @@ export const OptionList = <TOption,>(props: IProps<TOption>): React.ReactElement
               </div>
             );
           const entry = item.item;
-          const state = props.branchStates.get(entry.id);
+          const state = props.nodeStates.get(entry.id);
           const isBranch = entry.childrenIds.length > 0;
           const isExpanded = props.expandedIds.has(entry.id);
-          const isIndeterminate = state !== void 0 && state.selected > 0 && state.selected < state.total;
+          const isIndeterminate = state?.indeterminate === true;
+          const isDisabled = state?.disabled === true;
           const handleToggle = (): void => props.onToggle(entry.id);
           return (
             <div
@@ -96,7 +98,7 @@ export const OptionList = <TOption,>(props: IProps<TOption>): React.ReactElement
                   index: item.index - (props.selectAllEnabled ? 1 : 0),
                   depth: entry.depth,
                   isActive: item.isActive,
-                  isDisabled: entry.disabled,
+                  isDisabled,
                   isSelected: item.isSelected,
                   isBranch,
                   isExpanded,
@@ -108,7 +110,7 @@ export const OptionList = <TOption,>(props: IProps<TOption>): React.ReactElement
                 <TreeOption
                   active={item.isActive}
                   checked={item.isSelected}
-                  disabled={entry.disabled}
+                  disabled={isDisabled}
                   expanded={isBranch ? isExpanded : void 0}
                   indeterminate={isIndeterminate}
                   label={props.resolveValue(entry.option)}

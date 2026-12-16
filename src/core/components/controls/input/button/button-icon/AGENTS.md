@@ -56,7 +56,7 @@ Icon-only action primitive для компактных кнопок инстру
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../../../icons`, `../../../../feedback/animate`, `./default.module.scss`.
+- Локальные imports: `../../../../../../../icons`, `../../../../feedback/animate`, `./default.module.css`.
 
 ## Правила изменений
 

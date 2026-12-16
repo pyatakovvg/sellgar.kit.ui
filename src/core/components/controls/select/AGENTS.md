@@ -20,14 +20,13 @@ headless `Floating.Select`.
 - Отвечает за поведение и разметку, которые реализованы в собственном source каталога.
 - Не должен брать на себя ответственность соседних слоёв: primitives не владеют lifecycle, compositions не становятся runtime interaction без отдельного решения, interactions не превращаются в feature runtime.
 - Дочерние части каталога считаются implementation details, если они не экспортированы через parent public API.
-- Дочерние узлы: `empty`, `option`, `placeholder`.
+- Дочерние узлы: `empty`, `placeholder`.
 
 ## Как реализован
 
 - Public/local entrypoint: `src/core/components/controls/select/index.ts`.
 - Source: `src/core/components/controls/select/select.tsx`.
 - Child node: `src/core/components/controls/select/empty`.
-- Child node: `src/core/components/controls/select/option`.
 - Child node: `src/core/components/controls/select/placeholder`.
 - Использует локальное React state; при изменениях проверять синхронизацию с props и callbacks.
 - Имеет React effects; при изменениях проверять dependencies, mount/update и cleanup сценарии.
@@ -39,14 +38,16 @@ headless `Floating.Select`.
 - `export { Select } from './select.tsx';`
 - Consumer import: `import { Select } from '@sellgar/kit'` или compound API ближайшего public-компонента.
 - Exported/source names: `Select`, `IProps`.
-- Props из `IProps`: `leadIcon`, `tailIcon`, `badge`, `size`, `fixHeight`, `target`, `optionKey`, `optionValue`, `options`, `value`, `tabIndex`, `placeholder`, `disabled`, `isClearable`, `onChange`, `onFocus`, `onBlur`, `templateValue`, `templateOption`.
-- Локальные parts: `empty`, `option`, `placeholder`.
+- Props из `IProps`: `leadIcon`, `tailIcon`, `badge`, `size`, `fixHeight`, `target`, `optionKey`, `optionValue`, `options`, `value`, `tabIndex`, `placeholder`, `disabled`, `isClearable`, `onChange`, `onFocus`, `onBlur`, `templateValue`, `templateOption`, `renderOption`.
+- Локальные parts: `empty`, `placeholder`.
 
 ## Контракт изменения
 
 - Не менять локальные exports (`export { Select } from './select.tsx';`) без оценки public API.
 - Так как узел достижим через barrel chain `@sellgar/kit`, изменение имени компонента, props или exported types может быть breaking change.
-- Props contract: `leadIcon`, `tailIcon`, `badge`, `size`, `fixHeight`, `target`, `optionKey`, `optionValue`, `options`, `value`, `tabIndex`, `placeholder`, `disabled`, `isClearable`, `onChange`, `onFocus`, `onBlur`, `templateValue`, `templateOption`. Новые/изменённые props нужно отражать в story и документации.
+- Props contract: `leadIcon`, `tailIcon`, `badge`, `size`, `fixHeight`, `target`, `optionKey`, `optionValue`, `options`, `value`, `tabIndex`, `placeholder`, `disabled`, `isClearable`, `onChange`, `onFocus`, `onBlur`, `templateValue`, `templateOption`, `renderOption`. Новые/изменённые props нужно отражать в story и документации.
+- `templateOption` заменяет внутреннее содержимое опции, а `templateValue` сохраняет legacy-контракт кастомного содержимого trigger-а.
+- `renderOption` заменяет стандартное визуальное представление опции целиком. Интерактивная оболочка опции остаётся под контролем `Select`.
 - `optionKey` должен указывать на стабильное и уникальное значение; он используется для React key и поиска selected option.
 - `onFocus`/`onBlur` вызываются от open state после initialize-фазы; менять порядок вызовов нельзя без проверки форм.
 
@@ -60,7 +61,7 @@ headless `Floating.Select`.
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `./empty`, `./option`, `./placeholder`, `../../../systems/floating/internals/select-input`, `../../../systems/floating`.
+- Локальные imports: `./empty`, `./placeholder`, `../../../systems/floating/internals/select-input`, `../../../systems/floating`, `../../navigation/option`, `../../navigation/select-option`.
 
 ## Правила изменений
 

@@ -4,7 +4,7 @@ import { Loader4LineIcon } from '../../../../../icons';
 
 import { Animate } from '../../../feedback/animate';
 
-import s from './process.module.scss';
+import s from './process.module.css';
 
 export const Process = () => {
   return (

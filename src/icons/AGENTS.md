@@ -19,6 +19,7 @@ import { AddLineIcon } from '@sellgar/kit/icons';
 - Public entrypoint каталога: `src/icons/index.ts`.
 - Generated React icon components лежат в `src/icons/generated`.
 - `index.ts` явно экспортирует generated icons из `generated`.
+- `lazy` — ленивая загрузка для компонента `Icon`: `lazy/generated/icon-loaders.ts` (карта `'<file>': () => import(...)`, генерируется `scripts/generate-icon-loaders.ts`) и `lazy/load-icon.ts` (`loadIconComponent`, `hasIcon`). Не реэкспортируется из `index.ts`, `Icon` подгружает его через `import()`.
 - Визуальный wrapper-компонент `Icon` не находится здесь. Он относится к `src/core/components/content/icon`.
 
 ## Public API и локальные файлы
@@ -43,7 +44,8 @@ import { AddLineIcon } from '@sellgar/kit/icons';
 - Не добавлять иконки в основной `src/index.ts`.
 - Не создавать общий public import `@sellgar/kit/icons/generated`.
 - Не смешивать generated icons и hand-written helpers в одном каталоге.
-- При изменении набора иконок синхронизировать `src/icons/index.ts`.
+- При изменении набора иконок синхронизировать `src/icons/index.ts` и перегенерировать карту: `node --experimental-strip-types scripts/generate-icon-loaders.ts`.
+- Строки `src/icons/index.ts` должны оставаться в формате `export { XIcon } from './generated/<file>.icon';`: по ним `scripts/generate-icon-loaders.ts` строит карту загрузчиков.
 - Не перечислять полный icon set в документации; source of truth это `src/icons/index.ts`.
 
 ## Риски и точки внимания
@@ -55,7 +57,7 @@ import { AddLineIcon } from '@sellgar/kit/icons';
 ## Технический долг
 
 - Нет manifest-файла, который фиксирует источник icon set и правила регенерации.
-- Нужна отдельная проверка tree-shaking стратегии для `@sellgar/kit/icons`.
+- В dev Vite предсобирает фасад `@sellgar/kit/icons` целиком; production-сборка оставляет только используемые иконки.
 
 ## Проверка
 

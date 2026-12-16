@@ -2,6 +2,8 @@ import { defineConfig, type Plugin } from 'vite';
 import dts from 'vite-plugin-dts';
 import { libInjectCss } from 'vite-plugin-lib-inject-css';
 
+import { createKitPostcssPlugins } from './postcss.kit.ts';
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +16,7 @@ const entries = {
   index: 'src/index.ts',
   icons: 'src/icons/index.ts',
   table: 'src/table/index.ts',
+  'postcss/index': 'src/postcss/index.ts',
   'icons.css': 'src/theme/fonts/icons/style.css',
   'inter.css': 'src/theme/fonts/inter/style.css',
   'geologica.css': 'src/theme/fonts/geologica/style.css',
@@ -36,9 +39,20 @@ const external = [
   'moment',
   'moment-timezone',
   'react-slider',
+  'postcss',
+  'postcss-custom-media',
+  'postcss-nested',
+  '@csstools/postcss-global-data',
+  '@csstools/postcss-mixins',
+  /^node:/,
 ];
 
+const postcssSourceRoot = resolve(sourceRoot, 'postcss');
+const postcssCssAssets: readonly string[] = ['media.css', 'mixins/shadow.css', 'mixins/focus.css'];
+
 const cssModuleOutputExtension = '.module.css';
+const cssModuleSideEffectImportPattern = /import\s+(['"])(\.[^'"]+\.module\.css)\1/g;
+const cssModuleClassNamePattern = /"(_[A-Za-z0-9-]+_[A-Za-z0-9]+_\d+)"/g;
 
 interface IStaticCssAsset {
   readonly outputFileName: string;
@@ -70,6 +84,24 @@ const createRelativeBundlePath = (fromFileName: string, toFileName: string) => {
   const relativePath = posix.relative(posix.dirname(fromFileName), toFileName);
 
   return relativePath.startsWith('.') ? relativePath : `./${relativePath}`;
+};
+
+const createBundleTargetPath = (fromFileName: string, importPath: string) => {
+  return posix.normalize(posix.join(posix.dirname(fromFileName), importPath));
+};
+
+const getCssModuleClassNames = (code: string): readonly string[] => {
+  const classNames = new Set<string>();
+
+  for (const match of code.matchAll(cssModuleClassNamePattern)) {
+    const className = match[1];
+
+    if (className !== void 0) {
+      classNames.add(className);
+    }
+  }
+
+  return [...classNames];
 };
 
 const normalizeCssModuleOutput = (): Plugin => ({
@@ -112,6 +144,60 @@ const normalizeCssModuleOutput = (): Plugin => ({
         code = code
           .replaceAll(`'${previousImportPath}'`, `'${nextImportPath}'`)
           .replaceAll(`"${previousImportPath}"`, `"${nextImportPath}"`);
+      }
+
+      bundleItem.code = code;
+    }
+
+    const cssAssets = new Map<string, string | Uint8Array>();
+
+    for (const bundleItem of Object.values(bundle)) {
+      if (bundleItem.type === 'asset' && bundleItem.fileName.endsWith('.css')) {
+        cssAssets.set(bundleItem.fileName, bundleItem.source);
+      }
+    }
+
+    for (const bundleItem of Object.values(bundle)) {
+      if (bundleItem.type !== 'chunk') {
+        continue;
+      }
+
+      const moduleClassNames = getCssModuleClassNames(bundleItem.code);
+      let code = bundleItem.code;
+
+      for (const match of bundleItem.code.matchAll(cssModuleSideEffectImportPattern)) {
+        const previousImportPath = match[2];
+
+        if (previousImportPath === void 0) {
+          continue;
+        }
+
+        const nextImportPath = `${previousImportPath.slice(0, -cssModuleOutputExtension.length)}.css`;
+        const nextFileName = createBundleTargetPath(bundleItem.fileName, nextImportPath);
+
+        if (!cssAssets.has(nextFileName)) {
+          const sourceAsset = [...cssAssets.values()].find((source) => {
+            if (source instanceof Uint8Array) {
+              return false;
+            }
+
+            return moduleClassNames.every((className) => source.includes(className));
+          });
+
+          if (sourceAsset === void 0) {
+            this.error(`Missing CSS module output: ${nextFileName}`);
+            continue;
+          }
+
+          cssAssets.set(nextFileName, sourceAsset);
+          this.emitFile({
+            type: 'asset',
+            fileName: nextFileName,
+            source: sourceAsset,
+          });
+        }
+
+        code = code.replaceAll(previousImportPath, nextImportPath);
       }
 
       bundleItem.code = code;
@@ -160,13 +246,36 @@ const preserveStaticFontCssAssets = (): Plugin => ({
   },
 });
 
+const emitPostcssCssAssets = (): Plugin => ({
+  name: 'sellgar-kit:emit-postcss-css-assets',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'postcss/index.cjs',
+      source: readFileSync(resolve(postcssSourceRoot, 'index.cjs'), 'utf8').replace('./index.ts', './index.js'),
+    });
+
+    for (const assetPath of postcssCssAssets) {
+      this.emitFile({
+        type: 'asset',
+        fileName: posix.join('postcss', assetPath),
+        source: readFileSync(resolve(postcssSourceRoot, assetPath), 'utf8'),
+      });
+    }
+  },
+});
+
 export default defineConfig({
   root: packageRoot,
   css: {
-    preprocessorOptions: {},
+    postcss: {
+      plugins: createKitPostcssPlugins(),
+    },
   },
   build: {
-    cssMinify: 'esbuild',
+    cssTarget: ['safari15.4', 'ios15.4', 'chrome109', 'firefox115'],
+    cssMinify: 'lightningcss',
     cssCodeSplit: true,
     assetsInlineLimit: 5,
     lib: {
@@ -190,10 +299,11 @@ export default defineConfig({
     libInjectCss(),
     normalizeCssModuleOutput(),
     preserveStaticFontCssAssets(),
+    emitPostcssCssAssets(),
     dts({
       outDirs: typesRoot,
       entryRoot: sourceRoot,
-      exclude: ['**/*.stories.tsx', 'src/table/**/__test__/**'],
+      exclude: ['**/*.stories.tsx', 'src/**/__test__/**'],
       beforeWriteFile(filePath, content) {
         const normalizedFilePath = filePath.replaceAll('\\', '/');
         const normalizedTypesRoot = typesRoot.replaceAll('\\', '/');

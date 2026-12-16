@@ -67,7 +67,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../status/badge`, `./button`, `./default.module.scss`.
+- Локальные imports: `../../status/badge`, `./button`, `./default.module.css`.
 
 ## Правила изменений
 

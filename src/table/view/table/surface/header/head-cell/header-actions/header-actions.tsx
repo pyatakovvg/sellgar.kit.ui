@@ -6,7 +6,7 @@ import { useTableEnvironment } from '../../../../context/table-context';
 import { useHeadCellColumn } from '../context/head-cell-context';
 import { Action } from './action';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const HeaderActions: React.FC = () => {
   const environment = useTableEnvironment();

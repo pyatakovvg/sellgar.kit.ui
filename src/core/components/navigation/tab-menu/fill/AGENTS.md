@@ -24,7 +24,7 @@
 
 - Local entrypoint: `index.ts`.
 - Source: `fill.tsx`.
-- Styles: `default.module.scss`.
+- Styles: `default.module.css`.
 - Использует общий внутренний `tab-list`.
 
 ## Public API и локальные файлы

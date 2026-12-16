@@ -4,10 +4,9 @@ import cn from 'classnames';
 import { User3LineIcon } from '../../../../icons';
 
 import { Name } from './name';
-import { Typography } from '../../content';
-import { Avatar } from '../../media';
+import { Avatar, Typography } from '../../..';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   name: string;
@@ -17,6 +16,7 @@ interface IProps {
   avatarTheme?: 'accent' | 'subtitle';
   hideUser?: boolean;
   onClick?: () => void;
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 const getInitials = (name: string) => {
@@ -49,13 +49,31 @@ export const User: React.FC<IProps> = ({
   badge,
   hideUser,
   onClick,
+  ref,
 }) => {
   const handleClick = () => {
     onClick?.();
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    onClick?.();
+  };
+
+  const isClickable = onClick !== undefined;
+
   return (
-    <div className={cn(s.wrapper, onClick && s.clickable)} data-qa={'user'} onClick={handleClick}>
+    <div
+      ref={ref}
+      className={cn(s.wrapper, isClickable && s.clickable)}
+      data-qa={'user'}
+      role={isClickable ? 'button' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      aria-label={isClickable && hideUser ? name : undefined}
+      onClick={handleClick}
+      onKeyDown={isClickable ? handleKeyDown : undefined}
+    >
       <div className={s.avatar} data-qa={'user.avatar'}>
         <Avatar size={'sm'} color={avatarColor} theme={avatarTheme}>
           {renderAvatarContent(name)}

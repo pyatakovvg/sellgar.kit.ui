@@ -36,14 +36,15 @@ Action primitive, который визуально ведет себя как �
 - `export { ButtonLink } from './button-link.tsx';`
 - Consumer import: `import { ButtonLink } from '@sellgar/kit'` или compound API ближайшего public-компонента.
 - Exported/source names: `ButtonLink`, `IProps`.
-- Props из `IProps`: `size`, `target`, `leadIcon`, `leadIconSizing`, `tailIcon`, `badge`.
+- `ButtonLink.Anchor` — та же кнопка-ссылка тегом `<a>` (`tagName: 'a'`, `NavLink` кабинетов передаёт ей `href` и `onClick`). Проп `target` — цвет, HTML-атрибут задаётся `htmlTarget`. При `aria-disabled` клик не переходит по ссылке.
+- Props из `IProps`: `size`, `target`, `leadIcon`, `tailIcon`, `badge`.
 - Локальных parts нет.
 
 ## Контракт изменения
 
 - Не менять локальные exports (`export { ButtonLink } from './button-link.tsx';`) без оценки public API.
 - Так как узел достижим через barrel chain `@sellgar/kit`, изменение имени компонента, props или exported types может быть breaking change.
-- Props contract: `size`, `target`, `leadIcon`, `leadIconSizing`, `tailIcon`, `badge`. Новые/изменённые props нужно отражать в story и документации.
+- Props contract: `size`, `target`, `leadIcon`, `tailIcon`, `badge`. Новые/изменённые props нужно отражать в story и документации.
 - При `cloneElement` явно сохранять порядок приоритета props родителя и ребёнка.
 - Native `<button>` нельзя заменять на другой element без пересмотра disabled, click и form behavior.
 
@@ -57,7 +58,7 @@ Action primitive, который визуально ведет себя как �
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../status/badge`, `./default.module.scss`.
+- Локальные imports: `../../status/badge`, `./default.module.css`.
 
 ## Правила изменений
 
@@ -84,7 +85,4 @@ Action primitive, который визуально ведет себя как �
 - Storybook scenario: `../../clients/storybook/src/kit/symbols/button-link/button-link.stories.tsx`.
 - Для визуальных изменений проверить размеры, disabled/active states, DOM order, keyboard/focus behavior и responsive layout, если они применимы к компоненту.
 
-## Размер ведущего изображения
-
-- `leadIconSizing` по умолчанию `fixed`: существующая квадратная область иконки сохраняется.
-- `leadIconSizing="content"` сохраняет высоту слота выбранного размера, а ширину получает из содержимого. Это позволяет показывать изображения разных пропорций без переопределения внутренних CSS-классов. Ограничение размеров изображения задаёт consumer.
+- `leadIconSizing="content"` сохраняет пропорции ведущего изображения без фиксированного размера иконки; работает для кнопки и `ButtonLink.Anchor`.

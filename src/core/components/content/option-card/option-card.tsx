@@ -3,6 +3,7 @@ import cn from 'classnames';
 
 import css from './option-card.module.css';
 import { Typography } from '../typography';
+import { RovingFocus } from '../../../systems';
 
 type Props = {
   title: React.ReactNode;
@@ -13,16 +14,33 @@ type Props = {
   tabIndex?: number;
 };
 
-const OptionCardComponent: React.FC<Props> = ({ active, description, onClick, disabled, title, tabIndex }) => {
+type TCardProps = Props &
+  Pick<React.HTMLAttributes<HTMLDivElement>, 'role' | 'aria-checked'> & {
+    ref?: React.Ref<HTMLDivElement>;
+  };
+
+const ACTIVATION_KEYS = ['Enter', ' '];
+
+const Card: React.FC<TCardProps> = ({ active, description, onClick, disabled, title, tabIndex, ...props }) => {
   const handleClick = (event: React.MouseEvent) => {
     if (!disabled && onClick) onClick(event);
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || !ACTIVATION_KEYS.includes(event.key)) return;
+
+    event.preventDefault();
+    event.currentTarget.click();
+  };
+
   return (
     <div
+      {...props}
       className={cn(css.wrapper, active && css.selected, disabled && css.disabled)}
       onClick={handleClick}
-      tabIndex={tabIndex || 0}
+      onKeyDown={handleKeyDown}
+      tabIndex={disabled ? undefined : tabIndex || 0}
+      aria-disabled={disabled || undefined}
     >
       <Typography size={'body-s'} weight={'bold'}>
         <div className={css.title}>{title}</div>
@@ -33,6 +51,8 @@ const OptionCardComponent: React.FC<Props> = ({ active, description, onClick, di
     </div>
   );
 };
+
+const OptionCardComponent: React.FC<Props> = Card;
 
 type SelectorProps = {
   value?: string;
@@ -49,7 +69,9 @@ const SelectorContext = React.createContext<IContext>({});
 const Selector: React.FC<React.PropsWithChildren<SelectorProps>> = ({ value, onChange, children }) => {
   return (
     <SelectorContext.Provider value={{ value, onChange }}>
-      <div className={css.selector}>{children}</div>
+      <RovingFocus orientation={'vertical'} className={css.selector} role={'radiogroup'}>
+        {children}
+      </RovingFocus>
     </SelectorContext.Provider>
   );
 };
@@ -60,16 +82,23 @@ type OptionProps = {
 
 const Option: React.FC<OptionProps> = ({ value, onClick, ...props }) => {
   const { onChange, value: controlValue } = React.useContext(SelectorContext);
+  const active = value === controlValue;
 
   const handleClick = React.useCallback(
     (event: React.MouseEvent) => {
       if (onClick) onClick(event);
       if (onChange) onChange(value);
     },
-    [onClick],
+    [onClick, onChange, value],
   );
 
-  return <OptionCardComponent {...props} onClick={handleClick} active={value === controlValue} />;
+  return (
+    <RovingFocus.Item>
+      {({ ref }) => (
+        <Card {...props} ref={props.disabled ? undefined : ref} role={'radio'} aria-checked={active} onClick={handleClick} active={active} />
+      )}
+    </RovingFocus.Item>
+  );
 };
 
 type TOptionCard = typeof OptionCardComponent & {

@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactSlider, { ReactSliderProps } from 'react-slider';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps extends ReactSliderProps {}
 

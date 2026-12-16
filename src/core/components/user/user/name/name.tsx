@@ -1,9 +1,8 @@
 import React from 'react';
 
-import { Typography } from '../../../content';
-import { Badge } from '../../../status';
+import { Badge, Typography } from '../../../..';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   badge?: string;

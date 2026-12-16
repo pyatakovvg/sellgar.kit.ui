@@ -3,7 +3,7 @@ import React from 'react';
 import { CloseCircleFillIcon } from '../../../../../../../icons';
 import { Badge } from '../../../../../status/badge';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps<TOption> {
   disabled: boolean;

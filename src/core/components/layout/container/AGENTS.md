@@ -48,7 +48,7 @@ Layout primitive для ограничения ширины и отступов 
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `./default.module.scss`.
+- Локальные imports: `./default.module.css`.
 
 ## Правила изменений
 

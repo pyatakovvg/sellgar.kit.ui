@@ -26,7 +26,7 @@ import { Scrollbar } from '../../../../components';
 import { DropDownWrapper } from '../../drop-down-wrapper';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 import { useIsMobile } from './use-is-mobile-hook.ts';
 import { Button } from '../../../../components';
 import { Typography } from '../../../../components';

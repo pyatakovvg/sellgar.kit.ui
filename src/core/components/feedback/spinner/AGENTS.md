@@ -48,7 +48,7 @@ Feedback primitive для loading state.
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../../../icons`, `../animate`, `./default.module.scss`.
+- Локальные imports: `../../../../../icons`, `../animate`, `./default.module.css`.
 
 ## Правила изменений
 

@@ -1,9 +1,4 @@
-export {
-  Checkbox,
-  Popover,
-  Scrollbar,
-  Typography,
-} from './kit-components.ts';
+export { Checkbox, Popover, Scrollbar, Typography } from './kit-components.ts';
 export {
   ArrowDownSFillIcon,
   ArrowRightSFillIcon,

@@ -51,7 +51,7 @@ Boolean control primitive с label/caption и indeterminate visual state.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../content/typography`, `./element`, `./default.module.scss`.
+- Локальные imports: `../../content/typography`, `./element`, `./default.module.css`.
 
 ## Правила изменений
 

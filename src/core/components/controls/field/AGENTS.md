@@ -49,7 +49,7 @@ Form layout composition с compound slots Label, Content и Caption.
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `./default.module.scss`.
+- Локальные imports: `./default.module.css`.
 
 ## Правила изменений
 

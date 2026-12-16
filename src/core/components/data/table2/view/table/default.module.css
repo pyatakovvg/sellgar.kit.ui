@@ -1,0 +1,51 @@
+.wrapper {
+}
+
+.wrapperStandalone {
+  border: var(--numbers-1) solid var(--border-base-divider);
+  border-radius: var(--measurements-radius-lg);
+}
+
+.wrapperExternal {
+  overflow: clip;
+}
+
+.wrapperEmbedded {
+  border: 0;
+  border-radius: 0;
+}
+
+.content {
+  position: relative;
+  display: grid;
+}
+
+.detachedHeader {
+  position: relative;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.detachedHeaderSticky {
+  position: sticky;
+}
+
+.wrapperStandalone > .detachedHeader[data-stuck]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  border-top: var(--numbers-1) solid var(--border-base-divider);
+  pointer-events: none;
+}
+
+.headerLine {
+  display: contents;
+}
+
+.virtualSpacer {
+  min-height: 0;
+  pointer-events: none;
+}

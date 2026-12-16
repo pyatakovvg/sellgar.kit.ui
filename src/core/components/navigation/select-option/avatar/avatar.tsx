@@ -8,7 +8,7 @@ import { Avatar as KitAvatar } from '../../../media/avatar';
 import { Badge } from '../../../status/badge';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TSelectOptionSelection } from '../select-option.tsx';
 

@@ -52,10 +52,16 @@ Content/action composition для выбора карточкой.
 - Использует React context; provider/hook contract нельзя менять без оценки downstream components.
 - Имеет callback props; порядок вызовов и disabled guards являются частью поведения.
 
+## Клавиатура и роли
+
+- `OptionCard.Selector` рендерит `RovingFocus` (`core/systems/navigation/roving-focus`, `orientation='vertical'`) с `role='radiogroup'`: в Tab-порядке группа — одна остановка, `ArrowUp`/`ArrowDown` с зацикливанием и `Home`/`End` переводят фокус между карточками. Фокус выбор не меняет.
+- Каждая `OptionCard.Option` обёрнута в `RovingFocus.Item` (function-режим, `ref` уходит на корневой `div` карточки), получает `role='radio'` и `aria-checked`.
+- Карточка (и одиночная, и в `Selector`) выбирается с клавиатуры: `Enter`/`Space` на самой карточке вызывают `click()`, поэтому `onClick` получает `MouseEvent` и тот же disabled guard. Disabled-карточка в фокус не попадает: без `tabindex`, а в `Selector` не регистрируется в `RovingFocus` (её `ref` не отдаётся в `Item`, сам `Item` остаётся, чтобы карточка не перемонтировалась при смене `disabled`), поэтому стрелки и `Home`/`End` её пропускают. У неё `aria-disabled`.
+
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `./option-card.module.css`, `../../../primitives/content/typography`.
+- Локальные imports: `./option-card.module.css`, `../typography`, `../../../systems/navigation/roving-focus`.
 
 ## Правила изменений
 
@@ -78,5 +84,5 @@ Content/action composition для выбора карточкой.
 
 - Минимальная проверка source: `../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false`.
 - Для изменений public exports, props contract или сборки: `yarn build` в `library/kit`.
-- Storybook scenario: `../../clients/storybook/src/kit/symbols/option-card/option-card.stories.tsx`.
+- Storybook scenario: `clients/storybook/src/kit/content/option-card/option-card.stories.tsx` (`Kit/Content/OptionCard`, история `Selector` — клавиатура).
 - Для визуальных изменений проверить размеры, disabled/active states, DOM order, keyboard/focus behavior и responsive layout, если они применимы к компоненту.

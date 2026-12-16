@@ -48,7 +48,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../../../../icons`, `../../../feedback/animate`, `./process.module.scss`.
+- Локальные imports: `../../../../../../icons`, `../../../feedback/animate`, `./process.module.css`.
 
 ## Правила изменений
 

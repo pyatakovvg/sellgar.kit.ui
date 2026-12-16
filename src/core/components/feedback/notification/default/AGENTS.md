@@ -54,7 +54,7 @@ Default visual variant parent-компонента; не является сам
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../../icons`, `../../../../primitives/content/typography`, `./default.module.scss`.
+- Локальные imports: `../../../../../../icons`, `../../../../primitives/content/typography`, `./default.module.css`.
 
 ## Правила изменений
 

@@ -8,14 +8,13 @@
 
 `shared` хранит низкоуровневые общие части, которые могут использоваться разными срезами, но сами не являются public UI API.
 
-Сейчас фактически используется `src/shared/styles/shadow` для общего SCSS helper `shadow-size.scss`.
+Сейчас дочерних частей с кодом нет: общие CSS-миксины перенесены в `src/postcss/mixins` и подключаются PostCSS-пресетом, а не imports.
 
 ## Как реализован
 
 - У `src/shared` нет public `index.ts`.
 - Shared-код подключается только внутренними относительными imports.
-- Текущие дочерние части:
-  - `styles/shadow` — общий SCSS helper для shadow sizing.
+- Текущих дочерних частей с кодом нет.
 
 ## Public API и локальные файлы
 
@@ -52,5 +51,5 @@
 
 ## Проверка
 
-- После изменения SCSS helpers проверять `../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false`, если менялись imports.
+- После изменения shared helpers проверять `../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false`, если менялись imports.
 - Для изменений, влияющих на CSS output, запускать `yarn build` в `library/kit`.

@@ -8,7 +8,7 @@ import {
 import { ExpandTrigger } from '../../expand-trigger';
 import { TreeTrigger } from '../../tree-trigger';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableColumnGeometry, TableRowGeometry } from '../../../../../../../../../runtime/types';
 import type { SubrowEntry } from '../../../../../../../../../runtime/subrows/subrow-entry';

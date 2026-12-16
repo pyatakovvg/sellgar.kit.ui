@@ -5,7 +5,7 @@ import { ArrowRightSLineIcon } from '../../../../../icons';
 import { Typography } from '../../../content/typography';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   divider: 'arrow' | 'slash';

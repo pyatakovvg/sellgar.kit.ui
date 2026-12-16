@@ -1,7 +1,7 @@
 import React from 'react';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const LinkTypography: React.FC<React.PropsWithChildren> = (props) => {
   return React.Children.map(props.children, (child) => {

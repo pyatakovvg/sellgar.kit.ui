@@ -12,7 +12,7 @@ import { TreeTrigger } from './tree-trigger/index.ts';
 import { SubrowContext } from '../context/subrow-context';
 import { Subrows } from './subrows';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableColumnGeometry, TableRowGeometry } from '../../../../../../../runtime/types';
 

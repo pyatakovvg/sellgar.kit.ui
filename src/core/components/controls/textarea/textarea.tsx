@@ -1,7 +1,7 @@
 import React from 'react';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size' | 'className'> {
   ref?: React.RefCallback<HTMLTextAreaElement> | React.RefObject<HTMLTextAreaElement>;

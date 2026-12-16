@@ -5,7 +5,7 @@ import { useTableEnvironment, useTableSnapshot } from '../../context/table-conte
 import { HeadCell } from './head-cell';
 import { useHeaderMount } from './hooks/use-header-mount.hook';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   portal: HTMLElement | null;

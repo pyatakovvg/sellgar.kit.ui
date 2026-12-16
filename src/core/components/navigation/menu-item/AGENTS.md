@@ -51,11 +51,12 @@
 - Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
 - Клонирует children; нужно сохранять порядок props override, keys и поведение невалидных children.
 - Имеет compound/static API через `Object.assign`; static members являются частью consumer contract.
+- `MenuItem.Anchor` рисует то же, что `MenuItem`, но корнем служит `<a>` (атрибуты ссылки, `ref`, `className` прокидываются).
 
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../icons`, `../../../primitives/feedback/animate`, `../../..`, `./default.module.scss`.
+- Локальные imports: `../../../../../icons`, `../../../primitives/feedback/animate`, `../../..`, `./default.module.css`.
 
 ## Правила изменений
 

@@ -15,6 +15,7 @@
 - core UI import `@sellgar/kit`;
 - отдельный icon API `@sellgar/kit/icons`;
 - отдельный table API `@sellgar/kit/table`;
+- PostCSS-пресет `@sellgar/kit/postcss` с общими миксинами и `@custom-media`;
 - будущие runtime feature entrypoints `@sellgar/kit/features/<feature>`;
 - shared internal styles/assets/utilities;
 - theme CSS entrypoints и шрифты.
@@ -44,6 +45,7 @@ src/
   features/   // будущие runtime-фичи с точечными entrypoints
   shared/     // внутренние общие стили/assets/utilities
   theme/      // CSS theme entrypoints и шрифты
+  postcss/    // пресет, миксины и @custom-media
 ```
 
 ## Границы срезов
@@ -159,3 +161,7 @@ yarn build
 ```
 
 Storybook wiring сейчас считается отдельным этапом и не должен меняться без отдельного решения.
+
+## CSS pipeline
+
+Consumer исходников подключает `sellgarKitPostcss()` из `@sellgar/kit/postcss` в Vite `css.postcss.plugins`; `css.transformer: lightningcss` обходит PostCSS и не используется. Lightning CSS остаётся минификатором. Next.js использует default export через строковый ключ `@sellgar/kit/postcss` в PostCSS config. SCSS приложения поддерживается.

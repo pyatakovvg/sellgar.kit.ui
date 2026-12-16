@@ -3,7 +3,7 @@ import React from 'react';
 
 import { BreadcrumbItem } from './item';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 type TBreadcrumbItem = {
   label: React.ReactNode;

@@ -97,7 +97,7 @@ describe('Native scrollbar thumb motion', () => {
     expect(constructors).toHaveBeenLastCalledWith({ source: other, axis: 'x' });
     motion.sync(replacement, other, 'horizontal', { isVisible: false, size: 0, offset: 0 });
     expect(bindings[2].cancel).toHaveBeenCalledTimes(1);
-    expect(replacement.style.transform).toBe('translate3d(0px, 0, 0)');
+    expect(replacement.style.transform).toMatch(/^translate3d\(0px, 0(?:px)?, 0(?:px)?\)$/);
     expect(replacement.dataset.scrollbarMotion).toBe('direct');
   });
 
@@ -105,10 +105,10 @@ describe('Native scrollbar thumb motion', () => {
     const { motion, source, thumb, animate } = fixture();
     vi.stubGlobal('ScrollTimeline', undefined);
     motion.sync(thumb, source, 'horizontal', { isVisible: true, size: 100, offset: 75 });
-    expect(thumb.style.transform).toBe('translate3d(75px, 0, 0)');
+    expect(thumb.style.transform).toMatch(/^translate3d\(75px, 0(?:px)?, 0(?:px)?\)$/);
     motion.sync(thumb, source, 'horizontal', { isVisible: true, size: 80, offset: 10 });
     expect(thumb.style.width).toBe('80px');
-    expect(thumb.style.transform).toBe('translate3d(10px, 0, 0)');
+    expect(thumb.style.transform).toMatch(/^translate3d\(10px, 0(?:px)?, 0(?:px)?\)$/);
     expect(animate).not.toHaveBeenCalled();
   });
 });

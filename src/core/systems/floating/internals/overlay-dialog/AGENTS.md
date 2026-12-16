@@ -65,7 +65,7 @@ Interaction AGENTS.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `@floating-ui/react`, `classnames`.
-- Локальные imports: `../../../../../icons`, `./use-overlay-dialog.ts`, `./default.module.scss`.
+- Локальные imports: `../../../../../icons`, `./use-overlay-dialog.ts`, `./default.module.css`.
 
 ## Правила изменений
 

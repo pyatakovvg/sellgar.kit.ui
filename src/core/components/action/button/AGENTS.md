@@ -38,6 +38,7 @@
 - `export { Button } from './button.tsx';`
 - Consumer import: `import { Button } from '@sellgar/kit'` или compound API ближайшего public-компонента.
 - Exported/source names: `ButtonComponent`, `Button`, `IProps`.
+- `Button.Anchor` (`button-anchor`) рисует ту же кнопку в `<a>`: классы и содержимое общие (`content.tsx`: `useButtonClassName`, `ButtonContent`). Проп `target` — цвет, HTML-атрибут задаётся `htmlTarget`. При `aria-disabled` клик не переходит по ссылке.
 - Props из `IProps`: `style`, `size`, `target`, `shape`, `leadIcon`, `tailIcon`, `badge`, `inProcess`.
 - Локальные parts: `button-icon`.
 
@@ -64,7 +65,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../icons`, `../../status/badge`, `../../feedback/animate`, `./button-icon`, `./default.module.scss`.
+- Локальные imports: `../../../../../icons`, `../../status/badge`, `../../feedback/animate`, `./button-icon`, `./default.module.css`.
 
 ## Правила изменений
 
@@ -82,7 +83,7 @@
 
 ## Технический долг
 
-- Поддерживать visual matrix story для `style x target x disabled/inProcess`, чтобы не терять состояние кнопок при изменениях SCSS.
+- Поддерживать visual matrix story для `style x target x disabled/inProcess`, чтобы не терять состояние кнопок при изменениях CSS.
 
 ## Проверка
 

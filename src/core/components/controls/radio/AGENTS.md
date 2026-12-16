@@ -49,7 +49,7 @@ Single-choice control primitive с label/caption.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../content/typography`, `./element`, `./default.module.scss`.
+- Локальные imports: `../../content/typography`, `./element`, `./default.module.css`.
 
 ## Правила изменений
 

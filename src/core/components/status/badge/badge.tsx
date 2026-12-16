@@ -3,7 +3,7 @@ import React from 'react';
 import { BadgeDot } from './dot';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export type TBadgeColor =
   | 'gray'

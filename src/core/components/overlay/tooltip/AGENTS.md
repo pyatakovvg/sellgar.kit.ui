@@ -66,7 +66,7 @@ Floating interaction для подсказок с hover/focus trigger, arrow и 
 ## Зависимости
 
 - Внешние runtime imports: `react`, `@floating-ui/react`, `classnames`.
-- Локальные imports: `../../../../icons`, `./balloon`, `../../../components/content/typography`, `./default.module.scss`.
+- Локальные imports: `../../../../icons`, `./balloon`, `../../../components/content/typography`, `./default.module.css`.
 
 ## Правила изменений
 

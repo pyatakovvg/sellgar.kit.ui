@@ -75,8 +75,8 @@ Selection interaction, объединяющий SelectInput, Popover и Calendar
 
 ## Зависимости
 
-- Внешние runtime imports: `moment-timezone`, `react`, `moment`.
-- Локальные imports: `../../../../icons`, `../calendar`, `../../floating/popover`, `../../../systems/floating/internals/select-input`, `./option`, `./placeholder`, `./default.module.scss`.
+- Внешние runtime imports: `react`, `moment-timezone`.
+- Локальные imports: `../../../../icons`, `../calendar`, `../../floating/popover`, `../../../systems/floating/internals/select-input`, `./option`, `./placeholder`, `./default.module.css`.
 
 ## Правила изменений
 

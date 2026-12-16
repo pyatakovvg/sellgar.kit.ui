@@ -1,28 +1,33 @@
 import React from 'react';
 import cn from 'classnames';
 
-import { Divider as DividerComponent } from '../../layout/divider';
+import { Divider as DividerComponent } from '../../../components';
 
 import s from './default.module.css';
 
 type SidebarProps = {
   open?: boolean;
+  'aria-label'?: string;
 };
 
 const SidebarComponent: React.FC<React.PropsWithChildren<SidebarProps>> = (props) => {
-  const [open, setOpen] = React.useState(props.open);
+  const [isHovered, setIsHovered] = React.useState(false);
+
+  const open = props.open || isHovered;
 
   const handleOver = React.useCallback(() => {
-    if (props.open == null) setOpen(true);
-  }, [props.open]);
+    setIsHovered(true);
+  }, []);
 
   const handleOut = React.useCallback(() => {
-    if (props.open == null) setOpen(false);
-  }, [props.open]);
+    setIsHovered(false);
+  }, []);
 
   return (
     <div className={s.wrapper} onMouseOver={handleOver} onMouseOut={handleOut}>
-      <div className={cn(s.container, open && s.open)}>{props.children}</div>
+      <div className={cn(s.container, open && s.open)} role={'navigation'} aria-label={props['aria-label']}>
+        {props.children}
+      </div>
     </div>
   );
 };
@@ -32,7 +37,11 @@ const State: React.FC<React.PropsWithChildren> = (props) => {
 };
 
 const Collapsed: React.FC<React.PropsWithChildren> = (props) => {
-  return <div className={s.collapsed}>{props.children}</div>;
+  return (
+    <div className={s.collapsed} aria-hidden>
+      {props.children}
+    </div>
+  );
 };
 
 const Expanded: React.FC<React.PropsWithChildren> = (props) => {

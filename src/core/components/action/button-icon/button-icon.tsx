@@ -1,7 +1,7 @@
 import React from 'react';
 
 import cn from 'classnames';
-import s from './button-icon.module.scss';
+import s from './button-icon.module.css';
 
 export interface IProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'style' | 'className'> {
   ref?: React.Ref<HTMLButtonElement>;

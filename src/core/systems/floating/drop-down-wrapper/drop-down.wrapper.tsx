@@ -1,7 +1,7 @@
 import React from 'react';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement | null>;

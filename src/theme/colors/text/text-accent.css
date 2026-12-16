@@ -33,6 +33,7 @@
   --text-accent-primary-accent: var(--additional-tiyn-8);
   --text-accent-primary-secondary: var(--additional-tiyn-7a);
   --text-accent-primary-tertiary: var(--additional-tiyn-5a);
+  --text-accent-primary-inverted: var(--additional-tiyn-13);
 }
 
 :root[data-theme='dark'] {
@@ -70,4 +71,5 @@
   --text-accent-primary-accent: var(--additional-tiyn-8);
   --text-accent-primary-secondary: var(--additional-tiyn-1);
   --text-accent-primary-tertiary: var(--additional-tiyn-1);
+  --text-accent-primary-inverted: var(--additional-tiyn-1);
 }

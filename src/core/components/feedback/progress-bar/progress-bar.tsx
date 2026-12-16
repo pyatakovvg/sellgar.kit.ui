@@ -1,7 +1,7 @@
 import React from 'react';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps extends Omit<React.HTMLProps<HTMLProgressElement>, 'size'> {
   color?: 'green' | 'blue' | 'red' | 'orange';

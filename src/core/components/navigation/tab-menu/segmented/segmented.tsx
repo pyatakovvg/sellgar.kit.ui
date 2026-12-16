@@ -4,7 +4,7 @@ import { TabList } from '../tab-list';
 import type { TTabMenuShape, TTabMenuSize } from '../tab.context.ts';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   children?: React.ReactNode;

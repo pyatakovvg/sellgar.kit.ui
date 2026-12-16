@@ -6,7 +6,7 @@ import { CloseFillIcon } from '../../../../../icons';
 import { useOverlayDialog } from './use-overlay-dialog.ts';
 import type { TOverlayDialogOptions } from './use-overlay-dialog.ts';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 type TOverlayDialogData = ReturnType<typeof useOverlayDialog>;
 type TOverlayDialogContext = TOverlayDialogData | null;

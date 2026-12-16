@@ -57,7 +57,7 @@ Media primitive с состояниями loading/error и встроенным�
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `./process`, `./exception`, `./image.module.scss`.
+- Локальные imports: `./process`, `./exception`, `./image.module.css`.
 
 ## Правила изменений
 

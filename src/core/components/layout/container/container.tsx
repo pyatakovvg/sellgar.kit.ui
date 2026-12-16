@@ -1,6 +1,6 @@
 import React from 'react';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {}
 

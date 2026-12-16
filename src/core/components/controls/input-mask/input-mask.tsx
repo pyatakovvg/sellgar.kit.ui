@@ -7,6 +7,8 @@ export interface IProps extends Omit<IInputProps, 'onChange'> {
   mask: string;
   replacement?: string | Replacement;
   showMask?: boolean;
+  /** Удалённый символ заменяется заполнителем маски, а следующие символы остаются на своих местах. По умолчанию `false`. */
+  separate?: boolean;
   onChange?: (event: React.ChangeEvent<HTMLInputElement>, unformattedValue: string) => void;
 }
 
@@ -15,6 +17,7 @@ const InputMaskComponent: React.FC<IProps> = ({
   mask,
   replacement,
   showMask,
+  separate,
   value: _value,
   onChange,
   ...props
@@ -23,6 +26,7 @@ const InputMaskComponent: React.FC<IProps> = ({
     mask,
     replacement,
     showMask,
+    separate,
   });
 
   React.useImperativeHandle(ref, () => inputRef.current);

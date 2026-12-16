@@ -1,0 +1,15 @@
+.isolated[data-table-measurement] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+  overflow: clip;
+}

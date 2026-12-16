@@ -3,7 +3,7 @@ import React from 'react';
 import { OverlayDialog, useOverlayDialogContext } from '../../../systems/floating/internals/overlay-dialog';
 import type { TOverlayCloseReason } from '../../../systems/floating/internals/overlay-dialog';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   closeOnEscape?: boolean;

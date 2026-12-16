@@ -5,10 +5,10 @@ import { Scrollbar } from '../../shared';
 import { useTableLastRowTrigger } from '../../adapter';
 import { TableHeaderCellView } from '../header-cell';
 import { TableLineView } from '../line';
-import { useTableVirtualLines } from './hooks/use-virtual-lines.hook.ts';
+import { useTableVirtualLines } from '../virtual-lines.hook.ts';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type {
   TableCellSnapshot,

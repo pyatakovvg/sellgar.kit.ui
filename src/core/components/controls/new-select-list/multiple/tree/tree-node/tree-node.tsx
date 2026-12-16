@@ -6,10 +6,11 @@ import { ExtendedOption } from '../../../../../navigation/extended-option';
 import { Badge } from '../../../../../status/badge';
 import { Checkbox } from '../../../../checkbox';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   node: {
+    focusVisible: boolean;
     id: string;
     label: string | number;
     branch: boolean;
@@ -33,7 +34,7 @@ export const TreeNode: React.FC<IProps> = (props) => {
   return (
     <div className={s.wrapper} role={'none'}>
       {props.node.custom ? (
-        <div {...props.node.elementProps} className={s.custom}>
+        <div {...props.node.elementProps} className={s.custom} data-focus-visible={props.node.focusVisible}>
           {props.node.content}
         </div>
       ) : (
@@ -41,6 +42,7 @@ export const TreeNode: React.FC<IProps> = (props) => {
           {...props.node.elementProps}
           badge={props.node.branch ? <Badge color={'gray'} label={props.node.count} /> : void 0}
           disabled={props.node.toggleDisabled || (props.node.disabled && !props.node.branch)}
+          focusVisible={props.node.focusVisible}
           label={
             <Checkbox
               aria-hidden={true}

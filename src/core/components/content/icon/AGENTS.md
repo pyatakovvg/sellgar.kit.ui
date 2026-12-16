@@ -12,7 +12,7 @@
 
 ## Назначение
 
-Primitive для icon-font API через className icon-\* и перечисление iconName.
+Primitive, который по имени из `iconName` лениво загружает React-иконку из `src/icons` и рисует её.
 
 ## Граница ответственности
 
@@ -25,6 +25,9 @@ Primitive для icon-font API через className icon-\* и перечисл�
 
 - Public/local entrypoint: `src/core/components/content/icon/index.ts`.
 - Source: `src/core/components/content/icon/icon.tsx`.
+- `icon-registry.ts` — кэш загруженных компонентов и промисов. Срез `icons/lazy` подгружается через `import()` при первом запросе, поэтому карта загрузчиков не попадает в стартовый чанк.
+- `icon.tsx` — `IconView` берёт компонент из кэша или через `React.use(loadIcon(...))` внутри собственного `React.Suspense`; fallback — `span` 1em × 1em (`icon.module.css`).
+- `Icon.preload(name)` запускает загрузку заранее.
 - Собственных child nodes нет.
 - Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
 - Имеет compound/static API через `Object.assign`; static members являются частью consumer contract.
@@ -55,7 +58,7 @@ Primitive для icon-font API через className icon-\* и перечисл�
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `./icon.types.ts`.
+- Локальные imports: `./icon.types.ts`, `./icon-registry.ts`, динамический `src/icons/lazy`.
 
 ## Правила изменений
 
@@ -68,6 +71,8 @@ Primitive для icon-font API через className icon-\* и перечисл�
 ## Риски и точки внимания
 
 - Главный риск — незаметно изменить props, DOM structure или визуальный contract через основной import `@sellgar/kit`.
+- Ручная группа чанков у consumer, забирающая весь `@sellgar/kit`, затягивает все ленивые иконки в стартовый чанк (+2 МБ).
+- Имена `iconName` должны совпадать с ключами карты загрузчиков.
 
 ## Технический долг
 

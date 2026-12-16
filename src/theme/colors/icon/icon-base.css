@@ -15,9 +15,12 @@
   --icon-base-static-dark-quaternary: var(--colors-gray-5a);
 
   --icon-base-static-white: var(--colors-base-white);
-  --icon-base-static-white--secondary: var(--colors-white-9);
-  --icon-base-static-white--tertiary: var(--colors-white-7);
-  --icon-base-static-white--quaternary: var(--colors-white-6);
+  --icon-base-static-white-secondary: var(--colors-white-9);
+  --icon-base-static-white--secondary: var(--icon-base-static-white-secondary);
+  --icon-base-static-white-tertiary: var(--colors-white-7);
+  --icon-base-static-white--tertiary: var(--icon-base-static-white-tertiary);
+  --icon-base-static-white-quaternary: var(--colors-white-5);
+  --icon-base-static-white--quaternary: var(--icon-base-static-white-quaternary);
 }
 
 :root[data-theme='dark'] {
@@ -37,7 +40,10 @@
   --icon-base-static-dark-quaternary: var(--colors-gray-5a);
 
   --icon-base-static-white: var(--colors-base-white);
-  --icon-base-static-white--secondary: var(--colors-white-9);
-  --icon-base-static-white--tertiary: var(--colors-white-7);
-  --icon-base-static-white--quaternary: var(--colors-white-6);
+  --icon-base-static-white-secondary: var(--colors-white-9);
+  --icon-base-static-white--secondary: var(--icon-base-static-white-secondary);
+  --icon-base-static-white-tertiary: var(--colors-white-7);
+  --icon-base-static-white--tertiary: var(--icon-base-static-white-tertiary);
+  --icon-base-static-white-quaternary: var(--colors-white-5);
+  --icon-base-static-white--quaternary: var(--icon-base-static-white-quaternary);
 }

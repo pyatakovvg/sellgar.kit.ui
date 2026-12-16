@@ -33,23 +33,25 @@
 - `export { Control } from './control.tsx';`
 - Consumer import: прямой public import из `@sellgar/kit` не подтверждён; использовать через ближайший parent/component API.
 - Exported/source names: `Control`.
-- Props из `IProps`: `label`, `isExpanded`.
+- Props из `IProps`: `label`, `isExpanded`, `showExpandIcon`.
 - Локальных parts нет.
 
 ## Контракт изменения
 
 - Не менять локальные exports (`export { Control } from './control.tsx';`) без оценки public API.
 - Узел является scoped/internal для ближайшего родителя; не выводить его в public barrels без отдельного решения.
-- Props contract: `label`, `isExpanded`. Новые/изменённые props нужно отражать в story и документации.
+- Props contract: `label`, `isExpanded`, `showExpandIcon`. Новые/изменённые props нужно отражать в story и документации.
 
 ## Фактическое поведение
+
+- `showExpandIcon={false}` не рендерит контейнер индикатора и не резервирует его ширину. Управление раскрытием остаётся у parent `Accordion`.
 
 - Stateless/render-only component: явного локального state, effects, refs или browser API в основном source не обнаружено.
 
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../../../icons`, `../../../../components/content/typography`, `./default.module.scss`.
+- Локальные imports: `../../../../../icons`, `../../../../components/content/typography`, `./default.module.css`.
 
 ## Правила изменений
 
@@ -71,5 +73,5 @@
 
 - Минимальная проверка source: `../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false`.
 - Для изменений public exports, props contract или сборки: `yarn build` в `library/kit`.
-- Parent Storybook scenario: `../../clients/storybook/src/kit/symbols/accordion/accordion.stories.tsx`. Проверять изменение через parent-сценарий, потому что отдельной story для scoped/internal части нет.
+- Parent Storybook scenario: `../../clients/storybook/src/kit/disclosure/accordion/accordion.stories.tsx`. Проверять изменение через parent-сценарий, потому что отдельной story для scoped/internal части нет.
 - Для визуальных изменений проверить размеры, disabled/active states, DOM order, keyboard/focus behavior и responsive layout, если они применимы к компоненту.

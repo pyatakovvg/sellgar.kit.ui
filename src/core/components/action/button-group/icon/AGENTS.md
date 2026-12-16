@@ -26,7 +26,7 @@
 
 - Public entrypoint локального каталога: `index.ts`.
 - Основная реализация: `icon.tsx`.
-- Стили: `icon.module.scss`.
+- Стили: `icon.module.css`.
 - Компонент является `React.FC<IProps>`.
 - Рендерит native `<button>`.
 - Классы размера, формы и active state вычисляются через `React.useMemo` и `classnames`.
@@ -48,7 +48,7 @@
 - Не менять native element `<button>` без пересмотра disabled/click/form behavior.
 - Не менять `size` и `shape` values без синхронизации с `ButtonGroup`.
 - `disabled`, `size` и `shape` могут быть переписаны родителем `ButtonGroup`.
-- `leadIcon` отображается внутри `.lead-icon`; на этот container завязан SCSS.
+- `leadIcon` отображается внутри `.lead-icon`; на этот container завязан CSS.
 - `children` сейчас не отображаются, хотя тип разрешает их через `ButtonHTMLAttributes`.
 - `style` сейчас намеренно исключён из props.
 

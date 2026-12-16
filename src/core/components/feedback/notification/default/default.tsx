@@ -5,7 +5,7 @@ import { CloseLineIcon, ErrorWarningFillIcon } from '../../../../../icons';
 import { Typography } from '../../../content/typography';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   status?: 'info' | 'warning' | 'destructive' | 'success';

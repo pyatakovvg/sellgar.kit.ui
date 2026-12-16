@@ -6,7 +6,7 @@ import { useTableRow } from '../context/row-context';
 import { Cell } from './cell';
 import { SubrowContext } from './context/subrow-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const Line: React.FC = () => {
   const environment = useTableEnvironment();

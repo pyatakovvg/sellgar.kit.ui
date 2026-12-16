@@ -1,0 +1,9 @@
+:root {
+  --shadow-primary: var(--additional-tiyn-shadow-1);
+  --shadow-light-desctructive: var(--colors-red-shadow-1);
+}
+
+:root[data-theme='dark'] {
+  --shadow-primary: var(--additional-tiyn-shadow-1);
+  --shadow-light-desctructive: var(--colors-red-shadow-1);
+}

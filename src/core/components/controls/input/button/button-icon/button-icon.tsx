@@ -5,7 +5,7 @@ import { Loader4LineIcon } from '../../../../../../icons';
 import { Animate } from '../../../../feedback/animate';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'style'> {
   size?: 'md' | 'xs';

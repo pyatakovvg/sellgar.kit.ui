@@ -47,10 +47,11 @@ Navigation interaction для боковой панели с вложенным�
 
 ## Фактическое поведение
 
-- Использует локальное React state; при изменениях проверять синхронизацию с props и callbacks.
-- Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
-- Имеет compound/static API через `Object.assign`; static members являются частью consumer contract.
-- Имеет callback props; порядок вызовов и disabled guards являются частью поведения.
+- В `Sidebar` нет логики клавиатурной навигации: ни обработчиков фокуса, ни работы с `tabindex`. Это осознанное решение, всё живёт в `RovingFocus` у потребителя (см. «Клавиатурная навигация» ниже).
+- Раскрыт, если `open` или наведение мыши (`open || isHovered`). `open={false}` не закрывает его под мышью — так потребитель может передавать в `open` любой внешний признак, например `hasFocus` из `RovingFocus`.
+- Контейнер — `role="navigation"` с пропом `aria-label`.
+- `Sidebar.Collapsed` — с `aria-hidden`: свёрнутая копия скрыта от скринридеров, но кликабельна (по ней тапают с тача). Из Tab её убирает `RovingFocus` снаружи: всё, что не `RovingFocus.Item`, получает `tabindex="-1"`. `inert` не использовать: он блокирует и клики.
+- `Sidebar.Expanded` — простая обёртка.
 
 ## Зависимости
 

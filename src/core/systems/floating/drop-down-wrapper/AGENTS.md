@@ -49,7 +49,7 @@ Floating layout wrapper для выпадающих слоев с единым �
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../scroll/scrollbar`, `./default.module.scss`.
+- Локальные imports: `../../scroll/scrollbar`, `./default.module.css`.
 
 ## Правила изменений
 

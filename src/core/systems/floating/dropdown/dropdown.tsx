@@ -4,7 +4,7 @@ import { Empty } from './empty';
 import { Option } from './option';
 import { Placeholder } from '../../../components/controls/select/placeholder';
 import { DropdownInput } from '../internals/dropdown-input';
-import { Select as SelectHelper } from '../internals/floating-select';
+import { FloatingSelect as SelectHelper } from '../internals/floating-select';
 
 export interface IProps<T extends Record<string, any>, K extends keyof T> {
   leadIcon?: React.ReactNode;

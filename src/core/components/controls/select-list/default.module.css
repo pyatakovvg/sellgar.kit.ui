@@ -1,0 +1,75 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0;
+  gap: var(--numbers-2);
+  min-width: 0;
+  overflow: auto;
+}
+
+.option {
+  display: flex;
+  flex-direction: row;
+  flex: 1 0;
+  padding: var(--numbers-2) var(--numbers-6);
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+}
+
+.option[aria-disabled='true'] {
+  cursor: default;
+}
+
+.option [data-select-option-root],
+.option .container {
+  @apply --focus-outline-rest(var(--numbers-2));
+}
+
+.option:focus-visible [data-select-option-root],
+.option:focus-visible .container {
+  @apply --focus-outline(var(--shadow-primary), var(--numbers-2));
+}
+
+.container {
+  display: flex;
+  flex-direction: row;
+  flex: 1 0;
+  padding: var(--numbers-6);
+  border: var(--numbers-1) solid transparent;
+  border-radius: var(--measurements-radius-sm);
+  overflow: hidden;
+  transition: var(--measurements-transition);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.active:not(.disabled),
+.selected:not(.disabled) {
+  background: var(--background-overlay-active-normal);
+}
+
+.disabled {
+  color: var(--text-base-quaternary);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0;
+  padding: var(--numbers-8) var(--numbers-10);
+  color: var(--text-base-secondary);
+  overflow: hidden;
+}
+
+.emptyText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

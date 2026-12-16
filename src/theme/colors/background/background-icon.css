@@ -1,0 +1,17 @@
+:root {
+  --background-icon-primary: var(--additional-tiyn-8);
+  --background-icon-secondary: var(--additional-tiyn-5);
+  --background-icon-warning-primary: var(--colors-orange-custom-2);
+  --background-icon-warning-secondary: var(--colors-orange-custom-1);
+  --background-icon-error-primary: var(--colors-red-custom-1);
+  --background-icon-success: var(--colors-green-custom-1);
+}
+
+:root[data-theme='dark'] {
+  --background-icon-primary: var(--additional-tiyn-8);
+  --background-icon-secondary: var(--additional-tiyn-5);
+  --background-icon-warning-primary: var(--colors-orange-custom-2);
+  --background-icon-warning-secondary: var(--colors-orange-custom-1);
+  --background-icon-error-primary: var(--colors-red-custom-1);
+  --background-icon-success: var(--colors-green-custom-1);
+}

@@ -3,7 +3,7 @@ import React from 'react';
 import { Typography } from '../../../../components/content/typography';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps {
   title: string;

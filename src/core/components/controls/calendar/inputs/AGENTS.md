@@ -59,7 +59,7 @@ Interaction AGENTS.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `moment`.
-- Локальные imports: `../../../..`, `../../../../components/status/label`, `../../../../components/controls/input-mask`, `./controls`, `./default.module.scss`.
+- Локальные imports: `../../../..`, `../../../../components/status/label`, `../../../../components/controls/input-mask`, `./controls`, `./default.module.css`.
 
 ## Правила изменений
 

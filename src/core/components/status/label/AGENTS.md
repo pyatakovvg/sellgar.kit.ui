@@ -50,7 +50,7 @@ Status/text primitive для коротких label-плашек с цветом
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../content/typography`, `./default.module.scss`.
+- Локальные imports: `../../content/typography`, `./default.module.css`.
 
 ## Правила изменений
 

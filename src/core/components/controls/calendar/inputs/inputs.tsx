@@ -1,12 +1,12 @@
 import React from 'react';
 import moment from 'moment';
 
-import { Field } from '../../field';
+import { Field } from '../../../..';
 import { InputMask } from '../../input-mask';
-import { Label } from '../../../status';
+import { Label } from '../../../status/label';
 import { Controls } from './controls';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 interface IProps {
   value: string;

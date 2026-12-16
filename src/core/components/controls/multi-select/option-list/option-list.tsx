@@ -1,26 +1,30 @@
 import React from 'react';
 
+import { Badge } from '../../../status/badge';
 import { Divider } from '../../../layout/divider';
+import { SelectOption } from '../../../navigation/select-option';
 import { Floating } from '../../../../systems/floating';
 
 import { Empty } from '../empty';
-import { Option } from '../option';
 
 import cn from 'classnames';
-import s from './option-list.module.scss';
+import s from './option-list.module.css';
 
-import type { TFloatingListElementProps } from '../../../../systems/floating';
+import type { TFloatingListElementProps, TFloatingListValue } from '../../../../systems/floating';
+import type { IMultiSelectOptionRenderMeta } from '../multi-select.props.tsx';
+
+const SELECT_ALL_VALUE = '__tiyn_multi_select_all__';
 
 type TSelectAllItem = {
   kind: 'select-all';
 };
 
-type TOptionItem<T> = {
-  item: T;
+type TOptionItem<TOption extends Record<string, any>> = {
+  item: TOption;
   kind: 'option';
 };
 
-type TListItem<T> = TOptionItem<T> | TSelectAllItem;
+type TListItem<TOption extends Record<string, any>> = TOptionItem<TOption> | TSelectAllItem;
 
 interface IRenderSurfaceOptions {
   children: React.ReactNode;
@@ -28,24 +32,29 @@ interface IRenderSurfaceOptions {
   surfaceProps: TFloatingListElementProps;
 }
 
-interface IProps<T extends Record<string, any>, K extends keyof T> {
+interface IProps<TOption extends Record<string, any>, K extends keyof TOption> {
   disabled?: boolean;
   isAllSelected: boolean;
+  isPartiallySelected: boolean;
   optionKey: K;
   optionValue: K;
-  options: readonly T[];
+  options: readonly TOption[];
   selectAllEnabled: boolean;
   selectAllText: string;
-  selectedValues: readonly T[K][];
+  selectedValues: readonly TOption[K][];
   surfaceProps: TFloatingListElementProps;
-  templateOption?(option: T): React.ReactNode;
-  onSelect(optionValue: T[K]): void;
+  templateOption?(option: TOption): React.ReactNode;
+  renderOption?(option: TOption, meta: IMultiSelectOptionRenderMeta): React.ReactNode;
+  onSelect(optionValue: TOption[K]): void;
   onSelectAll(): void;
   renderSurface(options: IRenderSurfaceOptions): React.ReactElement;
 }
 
-const createListItems = <T,>(options: readonly T[], selectAllEnabled: boolean): readonly TListItem<T>[] => {
-  const items: TListItem<T>[] = [];
+const createListItems = <TOption extends Record<string, any>>(
+  options: readonly TOption[],
+  selectAllEnabled: boolean,
+): readonly TListItem<TOption>[] => {
+  const items: TListItem<TOption>[] = [];
 
   if (selectAllEnabled) {
     items.push({ kind: 'select-all' });
@@ -61,41 +70,54 @@ const createListItems = <T,>(options: readonly T[], selectAllEnabled: boolean): 
   return items;
 };
 
-const getSelectedListValues = <T extends Record<string, any>, K extends keyof T>(
-  items: readonly TListItem<T>[],
+const getListItemValue = <TOption extends Record<string, any>, K extends keyof TOption>(
+  item: TListItem<TOption>,
   optionKey: K,
-  selectedValues: readonly T[K][],
-  isAllSelected: boolean,
-): readonly number[] => {
-  const values: number[] = [];
-  const selectedValueSet = new Set(selectedValues);
-
-  for (let index = 0; index < items.length; index++) {
-    const item = items[index];
-
-    if (item === void 0) {
-      continue;
-    }
-
-    if (item.kind === 'select-all') {
-      if (isAllSelected) {
-        values.push(index);
-      }
-
-      continue;
-    }
-
-    if (selectedValueSet.has(item.item[optionKey])) {
-      values.push(index);
-    }
+): TFloatingListValue => {
+  if (item.kind === 'select-all') {
+    return SELECT_ALL_VALUE;
   }
 
-  return values;
+  return item.item[optionKey] as TFloatingListValue;
 };
 
-export const OptionList = <T extends Record<string, any>, K extends keyof T>({
+const getSelectedListValues = <TValue,>(
+  selectedValues: readonly TValue[],
+  isAllSelected: boolean,
+): readonly TFloatingListValue[] => {
+  if (!isAllSelected) {
+    return selectedValues as readonly TFloatingListValue[];
+  }
+
+  return [SELECT_ALL_VALUE, ...(selectedValues as readonly TFloatingListValue[])];
+};
+
+const isListItemDisabled = <TOption extends Record<string, any>>(
+  item: TListItem<TOption>,
+  disabled: boolean | undefined,
+  options: readonly TOption[],
+): boolean => {
+  if (disabled === true) {
+    return true;
+  }
+
+  if (item.kind === 'select-all') {
+    for (const option of options) {
+      if (option.disabled !== true) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  return item.item.disabled === true;
+};
+
+export const OptionList = <TOption extends Record<string, any>, K extends keyof TOption>({
   disabled,
   isAllSelected,
+  isPartiallySelected,
   optionKey,
   optionValue,
   options,
@@ -104,14 +126,15 @@ export const OptionList = <T extends Record<string, any>, K extends keyof T>({
   selectedValues,
   surfaceProps,
   templateOption,
+  renderOption,
   onSelect,
   onSelectAll,
   renderSurface,
-}: IProps<T, K>): React.ReactElement => {
+}: IProps<TOption, K>): React.ReactElement => {
   const items = React.useMemo(() => createListItems(options, selectAllEnabled), [options, selectAllEnabled]);
   const selectedListValues = React.useMemo(
-    () => getSelectedListValues(items, optionKey, selectedValues, isAllSelected),
-    [isAllSelected, items, optionKey, selectedValues],
+    () => getSelectedListValues(selectedValues, isAllSelected),
+    [isAllSelected, selectedValues],
   );
 
   if (options.length === 0) {
@@ -126,8 +149,8 @@ export const OptionList = <T extends Record<string, any>, K extends keyof T>({
     <Floating.List
       closeOnSelect={false}
       disabled={disabled}
-      getItemDisabled={() => disabled === true}
-      getItemValue={(_item, index) => index}
+      getItemDisabled={(item) => isListItemDisabled(item, disabled, options)}
+      getItemValue={(item) => getListItemValue(item, optionKey)}
       items={items}
       selectionMode={'multiple'}
       value={selectedListValues}
@@ -150,37 +173,50 @@ export const OptionList = <T extends Record<string, any>, K extends keyof T>({
                 style: itemState.style,
               });
               const isSelected =
-                itemState.item.kind === 'select-all' ? selectedValues.length > 0 : itemState.isSelected;
+                itemState.item.kind === 'select-all' ? isAllSelected || isPartiallySelected : itemState.isSelected;
 
               return (
                 <React.Fragment key={String(itemState.index)}>
                   <div {...itemProps}>
-                    <div
-                      className={cn(s.container, {
-                        [s.active]: itemState.isActive,
-                        [s.selected]: itemState.isSelected,
-                      })}
-                    >
-                      <div className={s.content}>
-                        {itemState.item.kind === 'select-all' ? (
-                          <Option
-                            badge={options.length}
-                            checked={selectedValues.length > 0}
-                            disabled={disabled}
-                            isIndeterminate={selectedValues.length > 0 && !isAllSelected}
-                            title={selectAllText}
-                          />
-                        ) : templateOption ? (
-                          templateOption(itemState.item.item)
-                        ) : (
-                          <Option
-                            checked={isSelected}
-                            disabled={disabled}
-                            title={String(itemState.item.item[optionValue])}
-                          />
-                        )}
+                    {itemState.item.kind === 'select-all' ? (
+                      <SelectOption
+                        active={itemState.isActive}
+                        badge={<Badge label={options.length} />}
+                        checkboxDataQa={'multi-select.option-checkbox'}
+                        disabled={disabled}
+                        isIndeterminate={isPartiallySelected}
+                        label={<span data-qa={'multi-select.option-text'}>{selectAllText}</span>}
+                        selected={isSelected}
+                        selection={'multiple'}
+                        data-qa={'multi-select.option'}
+                      />
+                    ) : renderOption ? (
+                      renderOption(itemState.item.item, {
+                        index: itemState.index - (selectAllEnabled ? 1 : 0),
+                        isActive: itemState.isActive,
+                        isDisabled: itemState.isDisabled,
+                        isSelected: itemState.isSelected,
+                      })
+                    ) : templateOption ? (
+                      <div
+                        className={cn(s.container, {
+                          [s.active]: itemState.isActive,
+                          [s.selected]: itemState.isSelected,
+                        })}
+                      >
+                        <div className={s.content}>{templateOption(itemState.item.item)}</div>
                       </div>
-                    </div>
+                    ) : (
+                      <SelectOption
+                        active={itemState.isActive}
+                        checkboxDataQa={'multi-select.option-checkbox'}
+                        disabled={disabled || itemState.item.item.disabled}
+                        label={<span data-qa={'multi-select.option-text'}>{itemState.item.item[optionValue]}</span>}
+                        selected={isSelected}
+                        selection={'multiple'}
+                        data-qa={'multi-select.option'}
+                      />
+                    )}
                   </div>
 
                   {itemState.item.kind === 'select-all' ? <Divider /> : null}

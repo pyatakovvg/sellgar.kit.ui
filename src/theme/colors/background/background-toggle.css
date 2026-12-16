@@ -13,7 +13,7 @@
 
 :root[data-theme='dark'] {
   --background-toggle-default: var(--colors-gray-9);
-  --background-toggle-hover: var(--colors-gray-6);
+  --background-toggle-hover: var(--colors-gray-8);
   --background-toggle-disabled: var(--colors-gray-12);
 
   --background-toggle-active: var(--colors-green-8);
@@ -21,5 +21,5 @@
   --background-toggle-active-disabled: var(--colors-green-11);
 
   --background-toggle-handle: var(--colors-base-white);
-  --background-toggle-handle-disabled: var(--colors-gray-4);
+  --background-toggle-handle-disabled: var(--colors-gray-10);
 }

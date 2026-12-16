@@ -3,10 +3,11 @@
   --border-base-neutral-subtle: var(--colors-gray-4);
 
   --border-base-info: var(--colors-blue-4);
-  --border-base-succes: var(--colors-green-4);
+  --border-base-success: var(--colors-green-4);
+  --border-base-succes: var(--border-base-success);
   --border-base-warning: var(--colors-orange-4);
   --border-base-destructive: var(--colors-red-4);
-  --border-base-brand: var(--colors-purple-4);
+  --border-base-brand: var(--additional-tiyn-4);
 
   --border-base-divider: var(--colors-gray-2);
 
@@ -24,12 +25,13 @@
   --border-base-neutral-subtle: var(--colors-white-4);
 
   --border-base-info: var(--colors-blue-4a);
-  --border-base-succes: var(--colors-green-4a);
+  --border-base-success: var(--colors-green-4a);
+  --border-base-succes: var(--border-base-success);
   --border-base-warning: var(--colors-orange-4a);
   --border-base-destructive: var(--colors-red-4a);
-  --border-base-brand: var(--colors-purple-4a);
+  --border-base-brand: var(--additional-tiyn-4a);
 
-  --border-base-divider: var(--colors-gray-12);
+  --border-base-divider: var(--colors-white-2);
 
   --border-base-alpha: var(--colors-white-2);
   --border-base-alpha-white: var(--colors-white-3);

@@ -29,7 +29,7 @@ Adapter связывает React props, ref и lifecycle с browser runtime `For
 
 - Public/local entrypoint: `index.ts`.
 - Source: `formatted-input.tsx`.
-- CSS module: `default.module.scss`, рядом с React source that imports it.
+- CSS module: `default.module.css`, рядом с React source that imports it.
 - Parent `formatted-input.tsx` переэкспортирует этот adapter как текущую React-реализацию компонента.
 
 ## Public API и локальные файлы

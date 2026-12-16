@@ -35,6 +35,7 @@ Action-trigger для `MultiSelect` с тем же options layer, select-all и 
 - Consumer import: прямой public import из `@sellgar/kit` не подтверждён; использовать через ближайший parent/component API.
 - Exported/source names: `ButtonComponent`.
 - Props описаны внешним типом `IMultiSelectButtonProps`; перед изменением открыть файл с типом и обновить этот документ.
+- `renderOption` из общего `MultiSelectProps` поддерживается в options layer `MultiSelect.Button`.
 - Локальных parts нет.
 
 ## Контракт изменения

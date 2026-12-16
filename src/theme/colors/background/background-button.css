@@ -1,11 +1,11 @@
 :root {
-  --background-button-primary: var(--colors-blue-8);
-  --background-button-primary-hover: var(--colors-blue-9);
-  --background-button-primary-disabled: var(--colors-blue-2);
+  --background-button-primary: var(--additional-tiyn-8);
+  --background-button-primary-hover: var(--additional-tiyn-7);
+  --background-button-primary-disabled: var(--colors-gray-2);
 
-  --background-button-secondary: var(--colors-base-white);
+  --background-button-secondary: var(--colors-white-13);
   --background-button-secondary-hover: var(--colors-gray-1);
-  --background-button-secondary-disabled: var(--colors-base-white);
+  --background-button-secondary-disabled: var(--colors-white-13);
 
   --background-button-tertiary: var(--colors-gray-1a);
   --background-button-tertiary-hover: var(--colors-gray-2a);
@@ -19,13 +19,16 @@
   --background-button-destructive-hover: var(--colors-red-9);
   --background-button-destructive-disabled: var(--colors-red-2);
 
-  --background-button-destructive-secondary: var(--colors-base-white);
+  --background-button-destructive-secondary: var(--colors-white-13);
   --background-button-destructive-secondary-hover: var(--colors-red-1);
-  --background-button-destructive-secondary-disabled: var(--colors-base-white);
+  --background-button-destructive-secondary-disabled: var(--colors-white-13);
 
-  --background-button-destructive-tetriary: var(--colors-red-1a);
-  --background-button-destructive-tetriary-hover: var(--colors-red-2a);
-  --background-button-destructive-tetriary-disabled: var(--colors-red-1a);
+  --background-button-destructive-tertiary: var(--colors-red-1a);
+  --background-button-destructive-tetriary: var(--background-button-destructive-tertiary);
+  --background-button-destructive-tertiary-hover: var(--colors-red-2a);
+  --background-button-destructive-tetriary-hover: var(--background-button-destructive-tertiary-hover);
+  --background-button-destructive-tertiary-disabled: var(--colors-red-1a);
+  --background-button-destructive-tetriary-disabled: var(--background-button-destructive-tertiary-disabled);
 
   --background-button-destructive-ghost: var(--colors-base-transparent);
   --background-button-destructive-ghost-hover: var(--colors-red-1a);
@@ -65,9 +68,9 @@
 }
 
 :root[data-theme='dark'] {
-  --background-button-primary: var(--colors-blue-8);
-  --background-button-primary-hover: var(--colors-blue-9);
-  --background-button-primary-disabled: var(--colors-base-transparent-14);
+  --background-button-primary: var(--additional-tiyn-8);
+  --background-button-primary-hover: var(--additional-tiyn-7);
+  --background-button-primary-disabled: var(--colors-white-2);
 
   --background-button-secondary: var(--colors-gray-13);
   --background-button-secondary-hover: var(--colors-gray-12);
@@ -89,12 +92,15 @@
   --background-button-destructive-secondary-hover: var(--colors-gray-13);
   --background-button-destructive-secondary-disabled: var(--colors-base-dark-1);
 
-  --background-button-destructive-tetriary: var(--colors-white-1);
-  --background-button-destructive-tetriary-hover: var(--colors-white-2);
-  --background-button-destructive-tetriary-disabled: var(--colors-white-1);
+  --background-button-destructive-tertiary: var(--colors-white-1);
+  --background-button-destructive-tetriary: var(--background-button-destructive-tertiary);
+  --background-button-destructive-tertiary-hover: var(--colors-white-2);
+  --background-button-destructive-tetriary-hover: var(--background-button-destructive-tertiary-hover);
+  --background-button-destructive-tertiary-disabled: var(--colors-white-1);
+  --background-button-destructive-tetriary-disabled: var(--background-button-destructive-tertiary-disabled);
 
   --background-button-destructive-ghost: var(--colors-base-transparent);
-  --background-button-destructive-ghost-hover: var(--colors-white-1);
+  --background-button-destructive-ghost-hover: var(--colors-white-8);
   --background-button-destructive-ghost-disabled: var(--colors-base-transparent);
 
   --background-button-info: var(--colors-blue-8);

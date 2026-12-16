@@ -2,7 +2,7 @@ import React from 'react';
 
 import { useTableEnvironment } from '../../context/table-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const Empty: React.FC = () => {
   const environment = useTableEnvironment();

@@ -48,7 +48,7 @@ Numeric/range control primitive на базе react-slider.
 ## Зависимости
 
 - Внешние runtime imports: `react`, `react-slider`.
-- Локальные imports: `./default.module.scss`.
+- Локальные imports: `./default.module.css`.
 
 ## Правила изменений
 

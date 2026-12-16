@@ -2,7 +2,7 @@ import cn from 'classnames';
 import React from 'react';
 
 import { Exception } from './exception';
-import s from './image.module.scss';
+import s from './image.module.css';
 import { Process } from './process';
 
 interface IProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'alt' | 'width' | 'height'> {

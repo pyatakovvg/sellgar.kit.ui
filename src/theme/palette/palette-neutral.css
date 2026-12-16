@@ -20,14 +20,14 @@
   --colors-gray-3a: rgba(10, 15, 41, 14%); /* --colors-white-3 */
   --colors-gray-4a: rgba(10, 15, 41, 20%); /* --colors-white-4 */
   --colors-gray-5a: rgba(10, 15, 41, 25%); /* --colors-white-5 */
-  --colors-gray-6a: rgba(13, 17, 38, 30%); /* --colors-white-6 */
+  --colors-gray-6a: rgba(10, 15, 41, 0.3); /* --colors-white-6 */
   --colors-gray-7a: rgba(13, 17, 38, 40%); /* --colors-white-7 */
-  --colors-gray-8a: rgba(13, 17, 38, 50%); /* --colors-white-8 */
-  --colors-gray-9a: rgba(13, 17, 38, 60%); /* --colors-white-9 */
-  --colors-gray-10a: rgba(13, 17, 38, 70%); /* --colors-white-10 */
-  --colors-gray-11a: rgba(13, 17, 38, 80%); /* --colors-white-11 */
-  --colors-gray-12a: rgba(13, 17, 38, 90%); /* --colors-white-12 */
-  --colors-gray-13a: rgba(13, 17, 38, 95%); /* --colors-white-13 */
+  --colors-gray-8a: rgba(15, 19, 36, 0.5); /* --colors-white-8 */
+  --colors-gray-9a: rgba(15, 19, 36, 0.6); /* --colors-white-9 */
+  --colors-gray-10a: rgba(15, 19, 36, 0.7); /* --colors-white-10 */
+  --colors-gray-11a: rgba(15, 19, 36, 0.8); /* --colors-white-11 */
+  --colors-gray-12a: rgba(15, 19, 36, 0.9); /* --colors-white-12 */
+  --colors-gray-13a: rgba(15, 19, 36, 0.95); /* --colors-white-13 */
 
   --colors-white-1: rgba(255, 255, 255, 8%);
   --colors-white-2: rgba(255, 255, 255, 14%);
@@ -42,4 +42,5 @@
   --colors-white-11: rgba(255, 255, 255, 80%);
   --colors-white-12: rgba(255, 255, 255, 90%);
   --colors-white-13: rgba(255, 255, 255, 95%);
+  --colors-white-14: #ffffff;
 }

@@ -62,7 +62,7 @@ OTP interaction для ввода кода, включая Web OTP API и авт
 ## Зависимости
 
 - Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `./default.module.scss`.
+- Локальные imports: `./default.module.css`.
 
 ## Правила изменений
 

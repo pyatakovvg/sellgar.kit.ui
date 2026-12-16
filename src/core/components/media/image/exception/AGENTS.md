@@ -48,7 +48,7 @@
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../../../../icons`, `./exception.module.scss`.
+- Локальные imports: `../../../../../../icons`, `./exception.module.css`.
 
 ## Правила изменений
 

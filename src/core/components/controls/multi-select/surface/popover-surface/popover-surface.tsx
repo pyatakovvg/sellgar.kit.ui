@@ -5,7 +5,7 @@ import { DropDownWrapper } from '../../../../../systems/floating';
 import { ListScroll } from '../list-scroll';
 
 import cn from 'classnames';
-import s from './popover-surface.module.scss';
+import s from './popover-surface.module.css';
 
 import type { TFloatingListElementProps } from '../../../../../systems/floating';
 

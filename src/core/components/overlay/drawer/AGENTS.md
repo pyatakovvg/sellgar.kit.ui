@@ -62,7 +62,7 @@ Overlay interaction для боковой панели поверх страни
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../../systems/floating/internals/overlay-dialog`, `../../..`, `./default.module.scss`.
+- Локальные imports: `../../../systems/floating/internals/overlay-dialog`, `../../..`, `./default.module.css`.
 
 ## Правила изменений
 

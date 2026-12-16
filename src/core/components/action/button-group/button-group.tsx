@@ -4,7 +4,7 @@ import cn from 'classnames';
 import { Icon } from './icon';
 import { Button } from './button';
 
-import s from './button-group.module.scss';
+import s from './button-group.module.css';
 
 interface IProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';

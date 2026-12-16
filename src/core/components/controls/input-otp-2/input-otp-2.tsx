@@ -6,7 +6,7 @@ import {
 } from '../formatted-input';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IInputOtp2Props {
   autoFocus?: boolean;

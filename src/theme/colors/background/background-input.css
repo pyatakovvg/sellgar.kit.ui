@@ -1,8 +1,8 @@
 :root {
-  --background-input-normal: var(--colors-base-white);
-  --background-input-hover: var(--colors-base-white);
-  --background-input-focus: var(--colors-base-white);
-  --background-input-disabled: var(--colors-base-white);
+  --background-input-normal: var(--colors-white-13);
+  --background-input-hover: var(--colors-white-13);
+  --background-input-focus: var(--colors-white-13);
+  --background-input-disabled: var(--colors-white-13);
 }
 
 :root[data-theme='dark'] {

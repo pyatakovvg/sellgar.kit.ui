@@ -3,7 +3,7 @@ import React from 'react';
 import { useTableEnvironment } from '../../../../../../context/table-context';
 import { useTableRow } from '../../../context/row-context';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableExpandTriggerProps } from '../../../../../../../../configurator/types';
 

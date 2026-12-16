@@ -2,7 +2,7 @@ import React from 'react';
 
 import { ErrorWarningLineIcon } from '../../../../../icons';
 
-import s from './exception.module.scss';
+import s from './exception.module.css';
 
 export const Exception = () => {
   return (

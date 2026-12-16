@@ -9,38 +9,42 @@ import { OptionList } from '../option-list';
 import { Surface } from '../surface';
 import { useMultiSelect } from '../use-multi-select.tsx';
 
-import type { IMultiSelectButtonProps } from '../multi-select.props.tsx';
 import type { TFloatingListElementProps } from '../../../../systems/floating';
+import type { IMultiSelectButtonProps } from '../multi-select.props.tsx';
 
-export const ButtonComponent = <T extends Record<string, any>, K extends keyof T>(
-  props: IMultiSelectButtonProps<T, K>,
+export const ButtonComponent = <TOption extends Record<string, any>, K extends keyof TOption>(
+  props: IMultiSelectButtonProps<TOption, K>,
 ) => {
   const {
     tabIndex,
-    options,
     optionKey,
     optionValue,
+    options,
+    defaultValue,
     templateOption,
+    renderOption,
     selectAllText = 'Выбрать все',
     selectAllEnabled = true,
     disabled = false,
-    templateValue: _templateValue,
-    renderBadge: _renderBadge,
     mobileHeader,
-    onChange: _onChange,
+    onChange,
     onFocus,
     onBlur,
+    value,
     children,
     style = 'secondary',
     ...buttonProps
   } = props;
 
-  void _renderBadge;
-  void _templateValue;
-  void _onChange;
-
   const [initialize, setInitialize] = React.useState(false);
-  const { handleSelect, handleSelectAll, isAllSelected, open, selectedValues, setOpen } = useMultiSelect(props);
+  const { handleSelect, handleSelectAll, isAllSelected, isPartiallySelected, open, selectedValues, setOpen } =
+    useMultiSelect({
+      defaultValue,
+      onChange,
+      optionKey,
+      options,
+      value,
+    });
 
   React.useEffect(() => {
     if (disabled && open) {
@@ -109,9 +113,11 @@ export const ButtonComponent = <T extends Record<string, any>, K extends keyof T
             <OptionList
               disabled={disabled}
               isAllSelected={isAllSelected}
+              isPartiallySelected={isPartiallySelected}
               optionKey={optionKey}
               optionValue={optionValue}
               options={options}
+              renderOption={renderOption}
               selectAllEnabled={selectAllEnabled}
               selectAllText={selectAllText}
               selectedValues={selectedValues}

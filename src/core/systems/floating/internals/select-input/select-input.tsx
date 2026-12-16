@@ -5,13 +5,13 @@ import { ArrowDropDownLineIcon, ArrowDropUpLineIcon, CloseCircleFillIcon } from 
 import { Badge } from '../../../../components';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'className'> {
   ref?: React.Ref<HTMLDivElement>;
   leadIcon?: React.ReactNode;
   tailIcon?: React.ReactNode;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   size?: 'xs' | 'md';
   target?: 'destructive';
   disabled?: boolean;
@@ -89,7 +89,7 @@ export const SelectInput: React.FC<React.PropsWithChildren<IProps>> = ({
         <div className={s.badge}>
           {React.Children.map(badge, (child) => {
             if (React.isValidElement(child)) {
-              const badge = child as React.ReactElement<React.ComponentProps<typeof Badge>>;
+              const badge = child as React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
 
               return React.cloneElement(badge, { size: 'sm', disabled });
             }

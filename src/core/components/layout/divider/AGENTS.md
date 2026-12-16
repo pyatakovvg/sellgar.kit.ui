@@ -48,7 +48,7 @@ Layout primitive для визуального разделения контен
 ## Зависимости
 
 - Внешние runtime imports: `react`.
-- Локальные imports: `../../..`, `./default.module.scss`.
+- Локальные imports: `../../..`, `./default.module.css`.
 
 ## Правила изменений
 

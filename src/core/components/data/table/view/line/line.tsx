@@ -4,7 +4,7 @@ import { TableCellView } from '../cell';
 import { TableEmptyLineView } from '../empty-line';
 import { TableExpandedLineView } from '../expanded-line';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type {
   TableCellSnapshot,

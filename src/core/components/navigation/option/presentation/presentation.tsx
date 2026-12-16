@@ -6,7 +6,7 @@ import { Typography } from '../../../content/typography';
 import { Badge } from '../../../status/badge';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IOptionPresentationProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'className'> {
   leadIcon?: React.ReactNode;

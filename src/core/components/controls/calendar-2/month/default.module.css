@@ -1,0 +1,89 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  display: flex;
+  align-items: flex-end;
+  height: var(--calendar-2-title-height);
+  padding: 0 0 var(--numbers-8);
+  box-sizing: border-box;
+  color: var(--text-base-primary);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: var(--calendar-2-row-height);
+}
+
+.cell {
+  display: flex;
+  min-width: 0;
+}
+
+.day {
+  display: flex;
+  flex: 1 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--measurements-radius-md);
+  background: var(--background-button-ghost);
+  color: var(--text-base-secondary);
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+  transition: var(--measurements-transition);
+
+  &:hover {
+    background: var(--background-button-ghost-hover);
+  }
+
+  @apply --focus-control;
+}
+
+.is-inside {
+  border-radius: 0;
+  background: var(--background-button-ghost-hover);
+  color: var(--text-base-secondary);
+
+  &:hover {
+    background: var(--background-surface-neutral);
+  }
+}
+
+.is-today {
+  color: var(--text-status-primary);
+}
+
+.is-selected {
+  background: var(--background-button-primary);
+  color: var(--text-base-inverted);
+
+  &:hover {
+    background: var(--background-button-primary);
+  }
+}
+
+.is-start:not(.is-end) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.is-end:not(.is-start) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.is-disabled {
+  background: var(--background-button-ghost);
+  color: var(--text-base-quaternary);
+  cursor: default;
+
+  &:hover {
+    background: var(--background-button-ghost);
+  }
+}

@@ -8,6 +8,11 @@
 - Header регистрирует содержимое для пробного измерения ширины только при
   column.measureContent=true. Явный minWidth задаёт нижнюю границу и не выключает измерение.
 
+- Измерительная роль использует тот же keyed HeadCell, но исключена из Tab order,
+  resize и HeaderScroll. Общий приватный CSS Module `styles/measurement.module.css` изолирует её геометрию без !important;
+  TablePresentation предварительно очищает свои inline coordinates. Внешняя измерительная
+  роль родительской таблицы не запрещает собственную геометрию вложенной Table.
+
 - Горизонтальные pin удерживаются нативным sticky по готовому pinInset; не
   компенсировать scroll через React transform. Непрозрачный фон и локальный z-index
   закрывают центр. В портальном Header pin получают постоянные displayOffset;

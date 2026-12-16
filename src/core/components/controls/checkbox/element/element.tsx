@@ -3,7 +3,7 @@ import React from 'react';
 import { CheckFillIcon, SubtractFillIcon } from '../../../../../icons';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export interface IProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   size?: 'sm' | 'md';

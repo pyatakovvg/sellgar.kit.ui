@@ -59,7 +59,7 @@
   - `ButtonGroup.Button`;
   - `ButtonGroup.Icon`.
 - Implementation details:
-  - `button-group.module.scss`;
+  - `button-group.module.css`;
   - `button/**`;
   - `icon/**`.
 
@@ -70,7 +70,7 @@
 - Group-level props, переданные в `ButtonGroup`, сейчас имеют приоритет над одноимёнными props ребёнка из-за `cloneElement(cloneChild, props)`.
 - `disabled` должен попадать в дочерние native `<button>` и блокировать пользовательские действия нативным поведением button.
 - DOM-структура важна для CSS: непосредственные button-дети используют `:first-child` и `:last-child` для border/radius.
-- Не добавлять wrapper вокруг каждого child без пересмотра SCSS-контракта.
+- Не добавлять wrapper вокруг каждого child без пересмотра CSS-контракта.
 - Не превращать компонент в managed selection/radio group без переноса или отдельного проектирования interaction-среза.
 - Если добавляется `className`, `ref` или custom data attributes, нужно явно решить, применяются они к wrapper или к дочерним buttons.
 
@@ -101,7 +101,7 @@
 - Новые scoped subcomponents держать внутри `button-group/**`, пока они не используются соседними компонентами.
 - Не экспортировать `button` и `icon` как самостоятельные public components через родительские barrels без отдельного решения.
 - Не добавлять selection/open/focus lifecycle в этот component composition.
-- Не добавлять новые theme tokens локально в SCSS; использовать существующие CSS variables.
+- Не добавлять новые theme tokens локально в CSS; использовать существующие CSS variables.
 - Перед изменением CSS проверять, не ломается склейка border/radius между соседними сегментами.
 
 ## Риски и точки внимания

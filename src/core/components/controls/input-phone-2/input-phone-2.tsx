@@ -6,7 +6,7 @@ import { Badge } from '../../status/badge';
 import type { TFormattedInputMaskTokenOptions } from '../formatted-input';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 const PHONE_RAW_PREFIX = '7';
 const PHONE_SLOT_PLACEHOLDER = '_';
@@ -93,7 +93,7 @@ type TInputSpellCheck = boolean | 'false' | 'true';
 
 export interface IInputPhone2Props {
   autoFocus?: boolean;
-  badge?: React.ReactNode;
+  badge?: React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
   button?: TInputButtonElement;
   defaultValue?: string;
   disabled?: boolean;
@@ -244,7 +244,7 @@ export const InputPhone2: React.FC<IInputPhone2Props> = (componentProps) => {
         <div className={s.badge}>
           {React.Children.map(badge, (child) => {
             if (React.isValidElement(child)) {
-              const badgeNode = child as React.ReactElement<React.ComponentProps<typeof Badge>>;
+              const badgeNode = child as React.ReactElement<React.ComponentProps<typeof Badge>, typeof Badge>;
 
               return React.cloneElement(badgeNode, { size: 'sm', disabled: props.disabled });
             }

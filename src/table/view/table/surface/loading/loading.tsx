@@ -4,7 +4,7 @@ import { ProgressBar } from '../../../../../core/components/feedback/progress-ba
 import { useTableEnvironment } from '../../context/table-context';
 import { useLoadingProgress } from './hooks/use-loading-progress.hook';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 export const Loading: React.FC = () => {
   const environment = useTableEnvironment();

@@ -7,7 +7,7 @@ import { TableCellDataContext, TableExpandTriggerContext, createTableCellDataCon
 import { getTablePinnedStyle } from '../shared';
 
 import cn from 'classnames';
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type {
   TableCellSnapshot,

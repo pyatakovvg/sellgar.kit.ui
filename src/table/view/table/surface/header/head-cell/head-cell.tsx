@@ -8,7 +8,7 @@ import { HeaderActions } from './header-actions';
 import { ResizeHandle } from './resize-handle';
 import { SortIndicator } from './sort-indicator';
 
-import s from './default.module.scss';
+import s from './default.module.css';
 
 import type { TableColumnGeometry } from '../../../../../runtime/types';
 

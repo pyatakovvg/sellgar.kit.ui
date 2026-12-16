@@ -24,7 +24,7 @@ Interaction AGENTS.
 ## Как реализован
 
 - Public/local entrypoint: `src/core/systems/floating/internals/floating-select/index.ts`.
-- Source: `src/core/systems/floating/internals/floating-select/select.tsx`.
+- Source: `src/core/systems/floating/internals/floating-select/floating-select.tsx`.
 - Source: `src/core/systems/floating/internals/floating-select/use-is-mobile-hook.ts`.
 - Собственных child nodes нет.
 - Использует локальное React state; при изменениях проверять синхронизацию с props и callbacks.
@@ -74,7 +74,7 @@ Interaction AGENTS.
 ## Зависимости
 
 - Внешние runtime imports: `@floating-ui/react`, `react`, `classnames`.
-- Локальные imports: `../../../../../icons`, `../../../..`, `./default.module.scss`, `./use-is-mobile-hook.ts`, `../../../../components`.
+- Локальные imports: `../../../../../icons`, `../../../..`, `./default.module.css`, `./use-is-mobile-hook.ts`, `../../../../components`.
 
 ## Правила изменений
 
