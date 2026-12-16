@@ -416,13 +416,9 @@ export class ColumnRuntime {
 
   minimumWidth(): number {
     const columns = this.workingColumns();
-    const anchor = this.currentAnchor();
     let own = columns.reduce(
-      (sum, column, index) =>
-        sum +
-        (column.mode === 'fixed'
-          ? column.width
-          : Math.max(automaticMinimum(column, anchor?.bases[index]), column.manual ?? 0)),
+      (sum, column) =>
+        sum + (column.mode === 'fixed' ? column.width : Math.max(automaticMinimum(column), column.manual ?? 0)),
       0,
     );
     if (
@@ -741,11 +737,7 @@ export class ColumnRuntime {
 
   private currentAnchor(pinned = Boolean(this.geometry)): LayoutAnchor | undefined {
     const operation = this.operation;
-    if (
-      operation?.kind === 'center' &&
-      operation.working.pinned === pinned &&
-      this.columns.find((column) => column.id === operation.id)?.mode === 'fixed'
-    ) {
+    if (operation?.kind === 'center' && operation.working.pinned === pinned) {
       return { container: operation.working.container, bases: this.layout.base.slice() };
     }
     return pinned ? this.centerAnchor : this.anchor;

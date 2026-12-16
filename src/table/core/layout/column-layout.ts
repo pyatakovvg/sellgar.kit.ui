@@ -2,11 +2,8 @@ import type { GeometryColumn, Layout, LayoutAnchor } from './types';
 
 export const resizeMinimum = (column: GeometryColumn): number => column.resizeFloor ?? column.floor;
 
-// A compensated base may be below content demand without becoming a manual width.
-export const automaticMinimum = (column: GeometryColumn, base?: number): number =>
-  column.manual === undefined
-    ? Math.max(resizeMinimum(column), Math.min(column.floor, base ?? column.floor))
-    : resizeMinimum(column);
+export const automaticMinimum = (column: GeometryColumn): number =>
+  column.manual === undefined ? Math.max(resizeMinimum(column), column.floor) : resizeMinimum(column);
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -29,7 +26,11 @@ export const distribute = (target: number, lows: number[], highs: number[]): num
 
 // Apply equal deltas to the existing allocation, retaining directed differences.
 const redistribute = (target: number, current: number[], lows: number[], highs: number[]): number[] => {
-  if (Math.abs(target - current.reduce((sum, width) => sum + width, 0)) < 1e-7) return current.slice();
+  if (
+    Math.abs(target - current.reduce((sum, width) => sum + width, 0)) < 1e-7 &&
+    current.every((width, index) => width >= lows[index] && width <= highs[index])
+  )
+    return current.slice();
   const minimum = lows.reduce((sum, width) => sum + width, 0);
   const maximum = highs.reduce((sum, width) => sum + width, 0);
   if (target <= minimum) return lows.slice();
@@ -105,7 +106,7 @@ export const automatic = (columns: GeometryColumn[], container: number, anchor?:
         ? prior + Math.min(0, container - anchor.container + reserve)
         : Math.max(prior, target - reserve);
   }
-  const lows = autos.map((i) => automaticMinimum(columns[i], anchor?.bases[i]));
+  const lows = autos.map((i) => automaticMinimum(columns[i]));
   const highs = autos.map((i) => columns[i].max);
   const allocated = anchor
     ? redistribute(
@@ -207,41 +208,39 @@ const resizeMutable = (
   const widths = layout.widths.slice();
   const base = layout.base.slice();
   const bounds = resizeBounds(columns, layout, container, index);
+  const width = clamp(target, bounds.min, bounds.max);
+  const delta = width - widths[index];
   if (column.mode === 'auto') {
-    const width = clamp(target, bounds.min, bounds.max);
     if (width < base[index]) base[index] = width;
     if (column.resizeFloor === undefined && Math.abs(width - base[index]) < 1e-7) delete column.manual;
     else column.manual = width;
-    widths[index] = width;
-    return result(columns, container, base, widths);
+  } else {
+    column.width = width;
+    if (Math.abs(delta) > 1e-7) column.manual = width;
+    base[index] = width;
   }
+  widths[index] = width;
   const right = columns
     .map((item, i) => (i > index && item.mode === 'auto' && !item.compensator && item.manual === undefined ? i : -1))
     .filter((i) => i >= 0);
-  const width = clamp(target, bounds.min, bounds.max);
-  const delta = width - widths[index];
-  column.width = width;
-  if (Math.abs(delta) > 1e-7) column.manual = width;
-  widths[index] = width;
   const baseBefore = right.reduce((sum, i) => sum + layout.base[i], 0);
-  const baseTotal = columns.reduce(
-    (sum, item, i) => sum + (item.mode === 'fixed' ? layout.widths[i] : layout.base[i]),
-    0,
-  );
+  const baseTotal =
+    column.mode === 'auto'
+      ? layout.total
+      : columns.reduce((sum, item, i) => sum + (item.mode === 'fixed' ? layout.widths[i] : layout.base[i]), 0);
   const reserve = columns.reduce((sum, item, i) => sum + (i > index && item.compensator ? layout.widths[i] : 0), 0);
   const baseNeeded =
     delta >= 0 ? baseBefore - Math.max(0, delta - reserve) : baseBefore + Math.max(0, container - baseTotal - delta);
   const baseAllocation = redistribute(
     baseNeeded,
     right.map((i) => base[i]),
-    right.map((i) => resizeMinimum(columns[i])),
+    right.map((i) => automaticMinimum(columns[i])),
     right.map((i) => columns[i].max),
   );
   right.forEach((i, offset) => {
     base[i] = baseAllocation[offset];
     widths[i] = Math.max(base[i], columns[i].manual ?? 0);
   });
-  base[index] = width;
   return result(columns, container, base, widths);
 };
 

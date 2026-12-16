@@ -33,6 +33,108 @@ const createRuntime = (max = Infinity) => {
   return runtime;
 };
 
+describe('Automatic column resize compensation', () => {
+  const columns: GeometryColumn[] = [
+    { id: 'product', mode: 'auto', width: 0, floor: 100, resizeFloor: 100, max: Infinity, resizable: true },
+    { id: 'status', mode: 'auto', width: 0, floor: 140, resizeFloor: 140, max: Infinity, resizable: false },
+    { id: 'brand', mode: 'auto', width: 0, floor: 200, resizeFloor: 200, max: Infinity, resizable: true },
+    { id: 'updated', mode: 'fixed', width: 120, floor: 40, max: Infinity },
+    { id: 'created', mode: 'fixed', width: 120, floor: 40, max: Infinity },
+  ];
+  const create = () => {
+    const runtime = new TableRuntime();
+    runtime.configure(columns, ['product'], [], OPTIONS);
+    runtime.updateViewport({ ...VIEWPORT, container: 1200, width: 1200 });
+    expect(runtime.getSnapshot().widths).toEqual([320, 320, 320, 120, 120]);
+    return runtime;
+  };
+
+  it.each([
+    [120, [440, 260, 260, 120, 120], 1200],
+    [300, [620, 140, 200, 120, 120], 1200],
+    [310, [630, 140, 200, 120, 120], 1210],
+  ])('uses right-side automatic capacity before overflow at delta %s', (delta, widths, total) => {
+    const runtime = create();
+    expect(runtime.beginResize('product', 0)).toBe(true);
+    runtime.moveResize(delta);
+    expect(runtime.getSnapshot()).toMatchObject({ widths, total, dragging: true });
+    runtime.finishResize();
+    expect(runtime.getSnapshot()).toMatchObject({ widths, total, dragging: false });
+    runtime.configure(columns, ['product'], [], OPTIONS);
+    expect(runtime.getSnapshot()).toMatchObject({ widths, total });
+  });
+
+  it('redistributes released space when reversing a committed automatic resize', () => {
+    const runtime = create();
+    runtime.beginResize('product', 0);
+    runtime.moveResize(120);
+    runtime.finishResize();
+    runtime.beginResize('product', 0);
+    runtime.moveResize(-120);
+    runtime.finishResize();
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [320, 320, 320, 120, 120], total: 1200 });
+  });
+
+  it('preserves manual neighbors and columns to the left of the resized automatic column', () => {
+    const runtime = create();
+    runtime.beginResize('brand', 0);
+    runtime.moveResize(50);
+    runtime.finishResize();
+    expect(runtime.getSnapshot().widths).toEqual([320, 320, 370, 120, 120]);
+    runtime.beginResize('product', 0);
+    runtime.moveResize(100);
+    runtime.finishResize();
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [420, 220, 370, 120, 120], total: 1250 });
+  });
+
+  it('restores all widths on cancellation after crossing the automatic capacity', () => {
+    const runtime = create();
+    runtime.beginResize('product', 0);
+    for (const delta of [120, 310, 300, -100, 0, 200]) runtime.moveResize(delta);
+    runtime.cancelResize();
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [320, 320, 320, 120, 120], total: 1200, dragging: false });
+  });
+
+  it('respects automatic maxima and fills the remainder with the compensator', () => {
+    const runtime = new TableRuntime();
+    runtime.configure(
+      columns.map((column) => ({
+        ...column,
+        max: column.id === 'status' ? 330 : column.id === 'brand' ? 350 : column.max,
+      })),
+      ['product'],
+      [],
+      OPTIONS,
+    );
+    runtime.updateViewport({ ...VIEWPORT, container: 1200, width: 1200 });
+    runtime.beginResize('product', 0);
+    runtime.moveResize(-220);
+    runtime.finishResize();
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [100, 330, 350, 120, 120, 180], total: 1200 });
+    runtime.beginResize('product', 0);
+    runtime.moveResize(100);
+    runtime.finishResize();
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [200, 330, 350, 120, 120, 80], total: 1200 });
+  });
+
+  it('compensates only center automatic columns when both sides are pinned', () => {
+    const runtime = new TableRuntime();
+    const pinned: GeometryColumn[] = [
+      { id: 'left', mode: 'fixed', width: 100, floor: 40, max: Infinity, pin: 'left' },
+      ...columns.slice(0, 3),
+      { id: 'right', mode: 'fixed', width: 100, floor: 40, max: Infinity, pin: 'right' },
+    ];
+    runtime.configure(pinned, ['product'], [], OPTIONS);
+    runtime.updateViewport({ ...VIEWPORT, container: 1100, width: 1100 });
+    expect(runtime.getSnapshot().widths).toEqual([100, 300, 300, 300, 100]);
+    runtime.beginResize('product', 0);
+    runtime.moveResize(100);
+    runtime.finishResize();
+    runtime.configure(pinned, ['product'], [], OPTIONS);
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [100, 400, 250, 250, 100], total: 1100 });
+  });
+});
+
 describe('Table resize grab point', () => {
   it('does not turn a manual auto width into its minimum after resizing a fixed column to its left', () => {
     const runtime = new TableRuntime();
@@ -223,6 +325,17 @@ describe('Directed resize stability', () => {
     runtime.updateViewport(VIEWPORT);
     expect(runtime.getSnapshot().widths).toEqual([100, 400, 300, 200]);
   });
+
+  it('retains automatic compensation when the viewport shrinks during drag and restores on cancel', () => {
+    const runtime = directed();
+    runtime.beginResize('b', 0);
+    runtime.moveResize(50);
+    expect(runtime.getSnapshot().widths).toEqual([100, 450, 300, 150]);
+    runtime.updateViewport({ ...VIEWPORT, container: 950, width: 950 });
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [100, 450, 300, 100], total: 950, dragging: true });
+    runtime.cancelResize();
+    expect(runtime.getSnapshot().widths).toEqual([100, 375, 300, 175]);
+  });
 });
 
 describe('Keyboard resize commands', () => {
@@ -230,7 +343,7 @@ describe('Keyboard resize commands', () => {
     const runtime = createRuntime(505);
     const browser = new TableBrowser(runtime);
     browser.resizeBy('description', 10);
-    expect(runtime.getSnapshot()).toMatchObject({ widths: [505, 500], dragging: false });
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [505, 495], dragging: false });
     browser.resizeBy('description', -10);
     expect(runtime.getSnapshot().widths).toEqual([500, 500]);
     browser.resizeBy('brand', 10);
@@ -304,13 +417,13 @@ describe('Resize audit regressions', () => {
     runtime.moveResize(200);
     runtime.finishResize();
     const before = runtime.getSnapshot().widths;
-    expect(before).toEqual([300, 800, 250]);
+    expect(before).toEqual([300, 800, 0]);
     runtime.setExpandedWidth('tiny', 1);
     expect(runtime.getSnapshot().widths).toEqual(before);
     runtime.beginResize('manual', 0);
     expect(() => runtime.moveResize(-1000)).not.toThrow();
     runtime.finishResize();
-    expect(runtime.getSnapshot().widths).toEqual([300, 350, 250, 100]);
+    expect(runtime.getSnapshot().widths).toEqual([300, 350, 350]);
   });
 
   it('preserves a masked manual request when there is no horizontal intent', () => {
@@ -323,7 +436,7 @@ describe('Resize audit regressions', () => {
     runtime.moveResize(0);
     runtime.finishResize();
     runtime.updateViewport(VIEWPORT);
-    expect(runtime.getSnapshot().widths).toEqual([600, 500]);
+    expect(runtime.getSnapshot().widths).toEqual([600, 400]);
   });
 
   it('rebases a held drag after the container changes and cancels to the pre-drag state at the new size', () => {
@@ -333,7 +446,7 @@ describe('Resize audit regressions', () => {
     expect(() => runtime.moveResize(100)).not.toThrow();
     expect(runtime.getSnapshot().widths).toEqual([600, 600]);
     runtime.moveResize(150);
-    expect(runtime.getSnapshot().widths).toEqual([650, 600]);
+    expect(runtime.getSnapshot().widths).toEqual([650, 550]);
     runtime.cancelResize();
     expect(runtime.getSnapshot()).toMatchObject({ widths: [600, 600], dragging: false });
   });
@@ -366,5 +479,5 @@ it('keeps the original min/max grab origin through a neutral nested requirement 
   runtime.moveResize(306);
   expect(runtime.getSnapshot().widths).toEqual([500, 500]);
   runtime.moveResize(506);
-  expect(runtime.getSnapshot().widths).toEqual([520, 500]);
+  expect(runtime.getSnapshot().widths).toEqual([520, 480]);
 });

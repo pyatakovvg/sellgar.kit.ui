@@ -139,7 +139,7 @@ describe('Table runtime instance lifecycle', () => {
     runtime.cancelResize();
     expect(runtime.beginResize('enabled', 100)).toBe(true);
     runtime.moveResize(200);
-    expect(runtime.getSnapshot().widths).toEqual([600, 500]);
+    expect(runtime.getSnapshot().widths).toEqual([600, 400]);
   });
   it('isolates manual state and restores the initial layout on cancellation', () => {
     const first = createRuntime();
@@ -592,11 +592,11 @@ describe('Nested manual width requirements', () => {
     runtime.beginResize('a', 0);
     runtime.moveResize(300);
     runtime.finishResize();
-    expect(runtime.getSnapshot()).toMatchObject({ widths: [550, 250], total: 800, minimumWidth: 800 });
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [550, 0], total: 550, minimumWidth: 550 });
     runtime.updateViewport({ ...VIEWPORT, container: 800, width: 500, available: 500 });
-    expect(runtime.getSnapshot()).toMatchObject({ widths: [550, 250], total: 800, minimumWidth: 800 });
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [550, 250], total: 800, minimumWidth: 550 });
     runtime.updateViewport({ ...VIEWPORT, container: 1000, width: 500, available: 500 });
-    expect(runtime.getSnapshot()).toMatchObject({ total: 1000, minimumWidth: 800 });
+    expect(runtime.getSnapshot()).toMatchObject({ total: 1000, minimumWidth: 550 });
     runtime.updateViewport({ ...VIEWPORT, container: 800, width: 500, available: 500 });
     expect(runtime.getSnapshot().widths).toEqual([550, 250]);
     runtime.beginResize('a', 0);

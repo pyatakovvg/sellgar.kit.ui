@@ -196,15 +196,16 @@ describe('Current declarations and manual widths', () => {
     expect(runtime.getColumnWidth('fill')).toBeGreaterThanOrEqual(40);
   });
 
-  it('keeps a compensated auto elastic across repeated neighbor resizes', () => {
+  it('keeps a compensated auto elastic above its measured content minimum across repeated neighbor resizes', () => {
     const runtime = setup(definitions({ width: 200 }));
     resizeTo(runtime, 350);
-    expect(runtime.getColumnWidth('fill')).toBe(150);
-    expect(runtime.getSnapshot().minimumWidth).toBe(600);
+    expect(runtime.getColumnWidth('fill')).toBe(160);
+    expect(runtime.getSnapshot().total).toBe(610);
+    expect(runtime.getSnapshot().minimumWidth).toBe(610);
     resizeTo(runtime, 400);
-    expect(runtime.getColumnWidth('fill')).toBe(100);
-    expect(runtime.getSnapshot().total).toBe(600);
-    expect(runtime.getSnapshot().minimumWidth).toBe(600);
+    expect(runtime.getColumnWidth('fill')).toBe(160);
+    expect(runtime.getSnapshot().total).toBe(660);
+    expect(runtime.getSnapshot().minimumWidth).toBe(660);
     runtime.updateViewport(viewport(800));
     expect(runtime.getColumnWidth('fill')).toBe(300);
     expect(runtime.getColumnWidth('subject')).toBe(400);
@@ -282,6 +283,75 @@ describe('Public dimension validation', () => {
 const pinnedSources = (['fixed', 'auto'] as const).flatMap((mode) =>
   (['left', 'right'] as const).map((side) => ({ mode, side })),
 );
+
+describe('Compensation stops at measured automatic content', () => {
+  const create = (mode: 'fixed' | 'auto', minimum = 40, maximum?: number) => {
+    const runtime = new TableRuntime();
+    const schema: TableColumnDefinition[] = [
+      { columnId: 'subject', sourceIndex: 0, ...(mode === 'fixed' ? { width: 200 } : {}), resizable: true },
+      { columnId: 'status', sourceIndex: 1, minWidth: minimum },
+      { columnId: 'brand', sourceIndex: 2, maxWidth: maximum },
+      { columnId: 'updated', sourceIndex: 3, width: 100 },
+      { columnId: 'created', sourceIndex: 4, width: 100 },
+    ];
+    configure(runtime, schema);
+    runtime.updateViewport(viewport(1100));
+    const measureContent = (brand = 176.25) => {
+      runtime.commitContentWidths(
+        [
+          { columnId: 'subject', width: 120 },
+          { columnId: 'subject', rowId: 'row', width: 240 },
+          { columnId: 'status', width: 112.5 },
+          { columnId: 'status', rowId: 'row', width: 88 },
+          { columnId: 'brand', width: 48 },
+          { columnId: 'brand', rowId: 'row', width: brand },
+        ],
+        runtime.getSnapshot().contentEpoch,
+      );
+    };
+    measureContent();
+    return { runtime, schema, measureContent };
+  };
+
+  it.each(['fixed', 'auto'] as const)(
+    'uses header and body content as the automatic limits beside a %s resize',
+    (mode) => {
+      const { runtime, schema } = create(mode);
+      resizeTo(runtime, 611.25);
+      expect(runtime.getSnapshot()).toMatchObject({ widths: [611.25, 112.5, 176.25, 100, 100], total: 1100 });
+      resizeTo(runtime, 641.25);
+      expect(runtime.getSnapshot()).toMatchObject({ widths: [641.25, 112.5, 176.25, 100, 100], total: 1130 });
+      configure(runtime, schema);
+      runtime.updateViewport(viewport(1000));
+      expect(runtime.getSnapshot()).toMatchObject({ widths: [641.25, 112.5, 176.25, 100, 100], total: 1130 });
+    },
+  );
+
+  it.each(['fixed', 'auto'] as const)('applies new content demand after compensation beside a %s resize', (mode) => {
+    const { runtime, measureContent } = create(mode);
+    resizeTo(runtime, 611.25);
+    measureContent(260);
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [611.25, 112.5, 260, 100, 100], total: 1183.75 });
+  });
+
+  it.each(['fixed', 'auto'] as const)('combines explicit min/max with measured content beside a %s resize', (mode) => {
+    const { runtime } = create(mode, 180, 140);
+    resizeTo(runtime, 580);
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [580, 180, 140, 100, 100], total: 1100 });
+    resizeTo(runtime, 600);
+    expect(runtime.getSnapshot()).toMatchObject({ widths: [600, 180, 140, 100, 100], total: 1120 });
+  });
+
+  it('keeps the direct manual resize independent of its own measured content', () => {
+    const { runtime, schema, measureContent } = create('auto');
+    resizeTo(runtime, 40);
+    configure(runtime, schema);
+    measureContent(260);
+    expect(runtime.getColumnWidth('subject')).toBe(40);
+    expect(runtime.getColumnWidth('brand')).toBeGreaterThanOrEqual(260);
+    expect(runtime.getSnapshot().total).toBe(1100);
+  });
+});
 
 describe('One current pin width across suspension and reset', () => {
   it.each(pinnedSources)('preserves $mode/$side width while suspended and after another resize', ({ mode, side }) => {
