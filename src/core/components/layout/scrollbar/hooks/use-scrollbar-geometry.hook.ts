@@ -20,10 +20,17 @@ interface ScrollbarTargets {
 }
 
 const TRACK_TOKENS = [
+  '--numbers-1',
+  '--numbers-2',
+  '--numbers-3',
   '--numbers-4',
+  '--numbers-5',
   '--numbers-6',
+  '--numbers-10',
   '--measurements-radius-full',
   '--background-surface-neutral-subtle',
+  '--background-surface-neutral-strong',
+  '--colors-gray-13',
 ];
 
 export const useScrollbarGeometry = (

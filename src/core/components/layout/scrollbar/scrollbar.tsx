@@ -12,24 +12,20 @@ import { scrollFocusedElementIntoViewport } from './focus-scroll';
 import { useScrollbarGeometry } from './hooks/use-scrollbar-geometry.hook';
 import { mergeRefs } from './merge-refs';
 import { ThumbMotion } from './thumb-motion';
+import { getScrollbarPresentation } from './scrollbar-presentation';
+import type { ScrollbarPresentation } from './scrollbar-presentation';
+import { isPointerNearTrack } from './track-proximity';
 
 import cn from 'classnames';
 import s from './default.module.css';
 
 const MIN_THUMB_SIZE = 24;
-const HIDE_DELAY_MS = 700;
+const SCROLL_ACTIVITY_MS = 700;
 
 interface IThumbState {
   readonly isVisible: boolean;
   readonly offset: number;
   readonly size: number;
-}
-
-interface IScrollbarState {
-  readonly horizontal: boolean;
-  readonly isHorizontalFloating: boolean;
-  readonly isAwake: boolean;
-  readonly vertical: boolean;
 }
 
 interface IDragState {
@@ -56,12 +52,7 @@ const initialThumbState: IThumbState = {
   size: 0,
 };
 
-const initialState: IScrollbarState = {
-  horizontal: false,
-  isHorizontalFloating: false,
-  isAwake: false,
-  vertical: false,
-};
+const initialState: ScrollbarPresentation = { horizontal: 'hidden', vertical: 'hidden' };
 
 const getThumbState = (
   viewportSize: number,
@@ -108,15 +99,6 @@ const createThumbs = (
   };
 };
 
-const isStateEqual = (left: IScrollbarState, right: IScrollbarState) => {
-  return (
-    left.isAwake === right.isAwake &&
-    left.isHorizontalFloating === right.isHorizontalFloating &&
-    left.vertical === right.vertical &&
-    left.horizontal === right.horizontal
-  );
-};
-
 const getPointerPosition = (event: PointerEvent | React.PointerEvent<HTMLElement>, axis: IDragState['axis']) => {
   return axis === 'vertical' ? event.clientY : event.clientX;
 };
@@ -159,6 +141,7 @@ export const Scrollbar = ({
   onMouseEnter,
   onMouseLeave,
   onPointerDown,
+  onPointerMoveCapture,
   onScroll,
   ref,
   ...props
@@ -174,49 +157,52 @@ export const Scrollbar = ({
   const verticalThumbRef = React.useRef<HTMLDivElement>(null);
   const thumbsRef = React.useRef({ horizontal: initialThumbState, vertical: initialThumbState });
   const [thumbMotion] = React.useState(() => new ThumbMotion());
-  const hideTimerRef = React.useRef<number | null>(null);
+  const scrollTimerRef = React.useRef<number | null>(null);
   const focusFrameRef = React.useRef<number | null>(null);
   const dragStateRef = React.useRef<IDragState | null>(null);
   const geometryRef = React.useRef<ScrollbarGeometry>(INITIAL_SCROLLBAR_GEOMETRY);
-  const awakeRef = React.useRef(false);
-  const [state, setState] = React.useState<IScrollbarState>(initialState);
+  const recentScrollRef = React.useRef(false);
+  const proximityRef = React.useRef({ horizontal: false, vertical: false });
+  const [state, setState] = React.useState<ScrollbarPresentation>(initialState);
 
-  const clearHideTimer = React.useCallback(() => {
-    if (hideTimerRef.current == null) {
+  const clearScrollTimer = React.useCallback(() => {
+    if (scrollTimerRef.current == null) {
       return;
     }
 
-    window.clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = null;
+    window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = null;
   }, []);
 
-  const updateState = React.useCallback(
-    (isAwake: boolean) => {
-      const viewport = viewportRef.current;
-      const horizontalTrack = horizontalTrackRef.current;
-      const verticalTrack = verticalTrackRef.current;
+  const updateState = React.useCallback(() => {
+    const viewport = viewportRef.current;
+    const horizontalTrack = horizontalTrackRef.current;
+    const verticalTrack = verticalTrackRef.current;
 
-      if (!viewport || !horizontalTrack || !verticalTrack) {
-        return;
-      }
+    if (!viewport || !horizontalTrack || !verticalTrack) {
+      return;
+    }
 
-      awakeRef.current = isAwake;
-      const thumbs = createThumbs(viewport, horizontalTrack, verticalTrack, geometryRef.current);
-      thumbsRef.current = thumbs;
-      if (horizontalThumbRef.current)
-        thumbMotion.sync(horizontalThumbRef.current, viewport, 'horizontal', thumbs.horizontal);
-      if (verticalThumbRef.current) thumbMotion.sync(verticalThumbRef.current, viewport, 'vertical', thumbs.vertical);
-      const nextState: IScrollbarState = {
-        horizontal: thumbs.horizontal.isVisible,
-        vertical: thumbs.vertical.isVisible,
-        isAwake,
-        isHorizontalFloating: geometryRef.current.floating,
-      };
+    const thumbs = createThumbs(viewport, horizontalTrack, verticalTrack, geometryRef.current);
+    thumbsRef.current = thumbs;
+    if (horizontalThumbRef.current)
+      thumbMotion.sync(horizontalThumbRef.current, viewport, 'horizontal', thumbs.horizontal);
+    if (verticalThumbRef.current) thumbMotion.sync(verticalThumbRef.current, viewport, 'vertical', thumbs.vertical);
+    const nextState = getScrollbarPresentation({
+      horizontalAvailable: thumbs.horizontal.isVisible,
+      verticalAvailable: thumbs.vertical.isVisible,
+      horizontalFloating: geometryRef.current.floating,
+      hovered: Boolean(rootRef.current?.matches(':hover') || horizontalTrack.matches(':hover')),
+      recentScroll: recentScrollRef.current,
+      nearHorizontal: proximityRef.current.horizontal,
+      nearVertical: proximityRef.current.vertical,
+      dragging: dragStateRef.current?.axis ?? null,
+    });
 
-      setState((previousState) => (isStateEqual(previousState, nextState) ? previousState : nextState));
-    },
-    [thumbMotion],
-  );
+    setState((previous) =>
+      previous.horizontal === nextState.horizontal && previous.vertical === nextState.vertical ? previous : nextState,
+    );
+  }, [thumbMotion]);
 
   const cancelDrag = React.useCallback(() => {
     const dragState = dragStateRef.current;
@@ -226,7 +212,8 @@ export const Scrollbar = ({
     if (dragState.captureElement.hasPointerCapture(dragState.pointerId)) {
       dragState.captureElement.releasePointerCapture(dragState.pointerId);
     }
-  }, []);
+    updateState();
+  }, [updateState]);
 
   const handleGeometryMeasure = React.useCallback(
     (geometry: ScrollbarGeometry) => {
@@ -248,7 +235,7 @@ export const Scrollbar = ({
       )
         cancelDrag();
 
-      updateState(awakeRef.current);
+      updateState();
     },
     [cancelDrag, updateState],
   );
@@ -266,32 +253,54 @@ export const Scrollbar = ({
     cancelDrag,
   );
 
-  const scheduleHide = React.useCallback(() => {
-    clearHideTimer();
-    if (dragStateRef.current) return;
+  const markScrollActivity = React.useCallback(() => {
+    clearScrollTimer();
+    recentScrollRef.current = true;
+    updateState();
+    scrollTimerRef.current = window.setTimeout(() => {
+      scrollTimerRef.current = null;
+      recentScrollRef.current = false;
+      updateState();
+    }, SCROLL_ACTIVITY_MS);
+  }, [clearScrollTimer, updateState]);
 
-    hideTimerRef.current = window.setTimeout(() => {
-      hideTimerRef.current = null;
-      if (dragStateRef.current) return;
-      updateState(false);
-    }, HIDE_DELAY_MS);
-  }, [clearHideTimer, updateState]);
+  const updateProximity = (horizontal: boolean, vertical: boolean) => {
+    if (proximityRef.current.horizontal === horizontal && proximityRef.current.vertical === vertical) return;
 
-  const wake = React.useCallback(() => {
-    clearHideTimer();
-    updateState(true);
-  }, [clearHideTimer, updateState]);
+    proximityRef.current = { horizontal, vertical };
+    updateState();
+  };
+
+  const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
+    onPointerMoveCapture?.(event);
+    if (event.pointerType === 'touch') return;
+
+    const horizontalTrack = horizontalTrackRef.current;
+    const verticalTrack = verticalTrackRef.current;
+    updateProximity(
+      Boolean(
+        thumbsRef.current.horizontal.isVisible &&
+        horizontalTrack &&
+        isPointerNearTrack(event, horizontalTrack.getBoundingClientRect(), 'horizontal'),
+      ),
+      Boolean(
+        thumbsRef.current.vertical.isVisible &&
+        verticalTrack &&
+        isPointerNearTrack(event, verticalTrack.getBoundingClientRect(), 'vertical'),
+      ),
+    );
+  };
 
   React.useEffect(() => {
     return () => {
-      clearHideTimer();
+      clearScrollTimer();
       cancelDrag();
 
       if (focusFrameRef.current != null) {
         window.cancelAnimationFrame(focusFrameRef.current);
       }
     };
-  }, [cancelDrag, clearHideTimer]);
+  }, [cancelDrag, clearScrollTimer]);
 
   React.useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -327,7 +336,7 @@ export const Scrollbar = ({
       const scrollDelta = (pointerDelta / maxThumbOffset) * maxScroll;
 
       setScrollPosition(viewport, dragState.axis, dragState.scrollPosition + scrollDelta);
-      updateState(true);
+      updateState();
     };
 
     const handlePointerUp = (event: PointerEvent) => {
@@ -336,7 +345,6 @@ export const Scrollbar = ({
       }
 
       cancelDrag();
-      scheduleHide();
     };
 
     window.addEventListener('pointermove', handlePointerMove);
@@ -348,7 +356,7 @@ export const Scrollbar = ({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [cancelDrag, scheduleHide, updateState]);
+  }, [cancelDrag, updateState]);
 
   const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
     onScroll?.(event);
@@ -358,13 +366,12 @@ export const Scrollbar = ({
     const viewport = viewportRef.current;
     if (!viewport) return;
     const scroll = () => {
-      wake();
-      scheduleHide();
+      markScrollActivity();
       requestGeometryUpdate();
     };
     viewport.addEventListener('scroll', scroll, { passive: true });
     return () => viewport.removeEventListener('scroll', scroll);
-  }, [wake, scheduleHide, requestGeometryUpdate]);
+  }, [markScrollActivity, requestGeometryUpdate]);
 
   React.useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -378,20 +385,18 @@ export const Scrollbar = ({
 
   const handleMouseEnter = (event: React.MouseEvent<HTMLDivElement>) => {
     onMouseEnter?.(event);
-    wake();
+    updateState();
   };
 
   const handleMouseLeave = (event: React.MouseEvent<HTMLDivElement>) => {
     onMouseLeave?.(event);
-
-    if (!dragStateRef.current) {
-      scheduleHide();
-    }
+    proximityRef.current = { horizontal: false, vertical: false };
+    updateState();
   };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     onPointerDown?.(event);
-    wake();
+    updateState();
   };
 
   const handleFocusCapture = (event: React.FocusEvent<HTMLDivElement>) => {
@@ -426,8 +431,7 @@ export const Scrollbar = ({
       }
 
       if (scrollFocusedElementIntoViewport(viewport, target)) {
-        updateState(true);
-        scheduleHide();
+        markScrollActivity();
       }
     });
   };
@@ -444,7 +448,7 @@ export const Scrollbar = ({
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
-    wake();
+    updateState();
     const thumb = thumbsRef.current[axis];
 
     dragStateRef.current = {
@@ -459,6 +463,7 @@ export const Scrollbar = ({
       pointerId: event.pointerId,
       pointerScale: getPointerScale(track, axis),
     };
+    updateState();
   };
 
   const handleTrackPointerDown = (event: React.PointerEvent<HTMLDivElement>, axis: IDragState['axis']) => {
@@ -472,7 +477,7 @@ export const Scrollbar = ({
 
     event.preventDefault();
     event.stopPropagation();
-    wake();
+    updateState();
     const thumb = thumbsRef.current[axis];
 
     const trackRect = track.getBoundingClientRect();
@@ -492,17 +497,17 @@ export const Scrollbar = ({
     );
 
     setScrollPosition(viewport, axis, (nextThumbOffset / maxThumbOffset) * maxScroll);
-    scheduleHide();
+    markScrollActivity();
   };
 
   const rootClassName = cn(s.root, className);
   const verticalTrackClassName = cn(s.track, s['track--vertical'], {
-    [s['track--available']]: state.vertical,
-    [s['track--awake']]: state.isAwake,
+    [s['track--visible']]: state.vertical !== 'hidden',
+    [s['track--expanded']]: state.vertical === 'expanded',
   });
   const horizontalTrackClassName = cn(s.track, s['track--horizontal'], {
-    [s['track--available']]: state.horizontal,
-    [s['track--awake']]: state.isAwake || state.isHorizontalFloating,
+    [s['track--visible']]: state.horizontal !== 'hidden',
+    [s['track--expanded']]: state.horizontal === 'expanded',
   });
 
   const horizontalThumbClassName = cn(s.thumb, s['thumb--horizontal']);
@@ -516,12 +521,11 @@ export const Scrollbar = ({
       data-scrollbar-owner={scrollbarId}
       aria-hidden={true}
       onPointerDown={(event) => handleTrackPointerDown(event, 'horizontal')}
-      onMouseEnter={wake}
-      onMouseLeave={scheduleHide}
+      onMouseEnter={updateState}
+      onMouseLeave={updateState}
       onLostPointerCapture={(event) => {
         if (event.pointerId === dragStateRef.current?.pointerId) {
           cancelDrag();
-          scheduleHide();
         }
       }}
     >
@@ -543,6 +547,7 @@ export const Scrollbar = ({
       onMouseLeave={handleMouseLeave}
       onFocusCapture={handleFocusCapture}
       onPointerDown={handlePointerDown}
+      onPointerMoveCapture={handlePointerMoveCapture}
     >
       <div ref={viewportRef} data-scrollbar-viewport={scrollbarId} className={s.viewport} onScroll={handleScroll}>
         <div ref={contentRef} className={s.content}>
@@ -555,12 +560,11 @@ export const Scrollbar = ({
         data-scrollbar-track={'vertical'}
         aria-hidden={true}
         onPointerDown={(event) => handleTrackPointerDown(event, 'vertical')}
-        onMouseEnter={wake}
-        onMouseLeave={scheduleHide}
+        onMouseEnter={updateState}
+        onMouseLeave={updateState}
         onLostPointerCapture={(event) => {
           if (event.pointerId === dragStateRef.current?.pointerId) {
             cancelDrag();
-            scheduleHide();
           }
         }}
       >

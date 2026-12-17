@@ -38,8 +38,7 @@
   user-select: none;
   touch-action: none;
 
-  &--awake.track--available,
-  &--available:hover {
+  &--visible {
     opacity: 1;
     pointer-events: auto;
   }
@@ -65,15 +64,54 @@
   left: 0;
   border-radius: var(--measurements-radius-full);
   background: var(--background-surface-neutral-subtle);
-  opacity: 0.8;
+  backdrop-filter: blur(var(--numbers-5));
   cursor: pointer;
   touch-action: none;
 
   &--vertical {
     width: 100%;
+    transition:
+      width 0.15s ease-out,
+      left 0.15s ease-out,
+      background-color 0.15s ease-out,
+      box-shadow 0.15s ease-out;
   }
 
   &--horizontal {
     height: 100%;
+    transition:
+      height 0.15s ease-out,
+      top 0.15s ease-out,
+      background-color 0.15s ease-out,
+      box-shadow 0.15s ease-out;
+  }
+}
+
+.track--expanded {
+  .thumb {
+    background: var(--background-surface-neutral-strong);
+    backdrop-filter: none;
+    box-shadow:
+      0 var(--numbers-3) var(--numbers-6) calc(var(--numbers-1) * -1)
+        color-mix(in srgb, var(--colors-gray-13) 8%, transparent),
+      0 var(--numbers-2) var(--numbers-4) calc(var(--numbers-1) * -1)
+        color-mix(in srgb, var(--colors-gray-13) 6%, transparent);
+  }
+
+  .thumb--vertical {
+    left: calc(var(--numbers-3) * -1);
+    width: var(--numbers-10);
+  }
+
+  .thumb--horizontal {
+    top: calc(var(--numbers-3) * -1);
+    height: var(--numbers-10);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .thumb {
+    transition: none;
   }
 }

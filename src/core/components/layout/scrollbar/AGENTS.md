@@ -56,7 +56,7 @@ Interaction AGENTS.
 - Единственный источник горизонтального scroll state — внутренний viewport; дополнительный viewport, proxy-полоса и глобальный registry не используются.
 - Floating track через scoped React portal размещается в root владельца ограничивающего нижнего края, sibling его private viewport. В Kit-цепочке используется нативный absolute anchor вне движущегося content: обычная Y-прокрутка не компенсируется изменением `bottom` исходной таблицы. Natural/default-off track остаётся absolute внутри собственного root. Меняется только размещение горизонтальной полосы, children и source viewport не перемонтируются.
 - Private `data-scrollbar-id`, `data-scrollbar-viewport` и `data-scrollbar-owner` связывают host/viewport/track. Ancestor lanes учитывают только logical ancestor ids; соседние таблицы, чьи полосы размещены в том же overlay host, не становятся ancestors.
-- Structural measurements пересекают `visualViewport` и clipping ancestors отдельно по X/Y, сохраняют borders, scale и fixed-containing-block flags. Обычный scroll обновляет кеш координат известным scroll delta и проверяет source boundary; повторного DOM-measure всех ancestors нет. В floating состоянии полоса остаётся видимой. Когда естественный низ виден, действует прежний auto-hide.
+- Structural measurements пересекают `visualViewport` и clipping ancestors отдельно по X/Y, сохраняют borders, scale и fixed-containing-block flags. Обычный scroll обновляет кеш координат известным scroll delta и проверяет source boundary; повторного DOM-measure всех ancestors нет. В floating состоянии полоса остаётся видимой. Когда естественный низ виден, действует обычное правило видимости по hover и активности.
 - Для внешнего native scrollport track размещается вне его scrolling content с fixed anchor и переводом координат fixed containing block. Это fallback; полнота нативного закрепления гарантируется для Kit host/viewport цепочки.
 - Portal сохраняет React event/context ancestry; используемые track tokens (`--numbers-4`, `--numbers-6`, radius и thumb background) читаются из source root при structural measurements. При смене host active drag отменяется до переключения; DOM node track может перемонтироваться, source children сохраняются.
 - Thumb рассчитывается по фактической ширине track; source scroll range остаётся `scrollWidth - clientWidth`. RTL использует нормализованную физическую позицию с преобразованием в отрицательный native `scrollLeft`.
@@ -64,6 +64,22 @@ Interaction AGENTS.
 - Owned hook объединяет события через один pending `requestAnimationFrame`: resize, scroll собственного viewport/ancestors, `visualViewport`, ResizeObserver и scoped MutationObserver для локального scrollport/content и ancestor attributes. Text-only изменения также инвалидируют геометрию.
 - MutationObserver не наблюдает subtree `body`/`html`; изменения собственных track игнорируются, дочерний host отдельно наблюдает только track своих ancestors. Без X overflow полный clipping walk пропускается.
 - Drag привязан к одному pointer id и primary button. Resize диапазона/track, изменение scale, detach, pointer cancel/lost capture и unmount завершают drag. Auto-hide не скрывает полосу во время активного drag.
+- При приближении указателя к track включается полоса обнаружения шириной 24 единицы
+  вокруг его оси; видимый thumb расширяется с 4 до 10, меняет фон и получает тень.
+  Расчёт выполняется в capture-событии root без перехватывающего overlay, preventDefault
+  и остановки propagation: клики и жесты контента вне самого track/thumb сохраняются.
+  Физическая геометрия track остаётся прежней; меняется только поперечный размер thumb.
+- `scrollbar-presentation.ts` — единственный владелец правил видимости. Каждая ось
+  имеет один режим: `hidden`, `thin`, `expanded`. Без overflow полоса всегда скрыта;
+  hover блока или вынесенного track, недавняя прокрутка и drag показывают тонкие
+  полосы. Proximity и drag расширяют только соответствующий thumb. Floating X track
+  остаётся видимым и без активности; вне приближения он тонкий. Touch не включает proximity.
+- Таймер отмечает только окончание недавней прокрутки; он не отправляет команду hide
+  и не сбрасывает hover/proximity/drag. При каждом пересчёте читается фактический `:hover`
+  root/вынесенного track, поэтому неподвижный курсор внутри блока удерживает полосы
+  после истечения таймера. CSS отображает рассчитанный режим без самостоятельного `:hover`.
+- Матрица состояний и переходы после окончания scroll/drag, ухода указателя и смены
+  floating проверяются в `__test__/scrollbar-presentation.test.ts` без монтирования React.
 - Имеет React effects; при изменениях проверять dependencies, mount/update и cleanup сценарии.
 - Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
 - Работает с refs; изменение DOM target или ref type может быть breaking change.
@@ -103,9 +119,9 @@ Interaction AGENTS.
   ScrollTimeline связывает движение с фактическим source viewport по X/Y, включая
   физическое направление RTL; при scroll эффект не пересоздаётся. Изменение range
   обновляет keyframes, смена source/thumb и teardown отменяют прежние эффекты.
-  Без API применяется непосредственный transform. React хранит только видимость,
-  awake и floating состояние; не возвращать координаты thumb в React state/styles.
-- Drag читает актуальную измеренную геометрию из ref после wake, не из snapshot
+  Без API применяется непосредственный transform. React хранит только режимы
+  отображения осей; не возвращать координаты thumb в React state/styles.
+- Drag читает актуальную измеренную геометрию из ref после updateState, не из snapshot
   последнего React render. Native scroll listener сохраняет синхронизацию без
   участия React event dispatch; публичный onScroll продолжает вызываться.
 - Чистые DOM-проверки `__test__/thumb-motion.test.ts` включены в vitest.table.config.ts.
