@@ -18,7 +18,7 @@ Family-каталог controls-компонентов.
 - В период миграции новое семейство new-select экспортируется как NewSelect,
   включая NewSelect.Multiple. Старые Select и MultiSelect сохраняют свои имена.
 - Самостоятельное семейство new-select-list экспортируется как NewSelectList;
-  реализовано NewSelectList.Multiple.Tree. Старые SelectList/MultiSelectList
+  реализованы плоский NewSelectList.Multiple и независимый NewSelectList.Multiple.Tree. Старые SelectList/MultiSelectList
   сохраняют свои имена.
 - Внутренний runtime сложных controls держать рядом с компонентом, если он не переиспользуется несколькими компонентами.
 - Общий runtime переносить в `src/core/systems`.

@@ -1,3 +1,5 @@
+import { MultipleSelectList as MultipleSelectListComponent } from './multiple';
 import { MultipleTreeSelectList } from './tree';
 
-export const MultipleSelectList: { Tree: typeof MultipleTreeSelectList } = { Tree: MultipleTreeSelectList };
+export const MultipleSelectList: typeof MultipleSelectListComponent & { Tree: typeof MultipleTreeSelectList } =
+  Object.assign(MultipleSelectListComponent, { Tree: MultipleTreeSelectList });
