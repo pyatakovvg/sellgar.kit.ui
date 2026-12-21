@@ -1,3 +1,9 @@
+import type {
+  FormattedInputEditorState,
+  IFormattedInputEditorTransactionResult,
+  IFormattedInputWebRenderModel,
+  TFormattedInputEditorCommand,
+} from '../core';
 import {
   FormattedInputCaret,
   FormattedInputPosition,
@@ -5,22 +11,13 @@ import {
   FormattedInputSelectionBoundaryResolver,
   FormattedInputSelectionService,
   FormattedInputTransactionEngine,
-  FormattedInputWebProjectionBuilder,
-  createFormattedInputEditorState,
 } from '../core';
-import { FormattedInputPluginContext, FormattedInputPluginPipeline } from '../plugins';
+import type { FormattedInputPluginContext as TFormattedInputPluginContext, IFormattedInputPlugin } from '../plugins';
+import { FormattedInputPluginContext, FormattedInputPluginPipeline, FormattedInputPluginProjection } from '../plugins';
+import type { IFormattedInputBrowserClassNames } from './class-names';
 import { FormattedInputDomRenderer } from './dom-renderer';
 import { FormattedInputKeyboardController } from './keyboard-controller';
 import { FormattedInputPointerController } from './pointer-controller';
-
-import type {
-  FormattedInputEditorState,
-  IFormattedInputEditorTransactionResult,
-  IFormattedInputWebRenderModel,
-  TFormattedInputEditorCommand,
-} from '../core';
-import type { FormattedInputPluginContext as TFormattedInputPluginContext, IFormattedInputPlugin } from '../plugins';
-import type { IFormattedInputBrowserClassNames } from './class-names';
 import type { IFormattedInputPointerHit } from './symbol-view';
 
 const DOUBLE_CLICK_INTERVAL_MS = 500;
@@ -143,7 +140,7 @@ export class FormattedInputBrowserEditor implements IFormattedInputInstance {
   private readonly _selectionBoundaryResolver = new FormattedInputSelectionBoundaryResolver();
   private readonly _selectionService = new FormattedInputSelectionService();
   private readonly _transactionEngine = new FormattedInputTransactionEngine(this._selectionService);
-  private readonly _projectionBuilder = new FormattedInputWebProjectionBuilder();
+  private readonly _projection = new FormattedInputPluginProjection();
   private _autoCapitalize: string | undefined;
   private _autoCorrect: string | undefined;
   private _autoFocus: boolean;
@@ -333,24 +330,7 @@ export class FormattedInputBrowserEditor implements IFormattedInputInstance {
   }
 
   private _createState(): FormattedInputEditorState {
-    const context = this._pluginPipeline.execute(
-      new FormattedInputPluginContext({
-        phase: 'createState',
-        rawValue: this._value,
-        rawOffset: this._selection.focus.position.rawOffset,
-        selection: this._selection,
-      }),
-    );
-    const pluginState = context.getState();
-
-    if (pluginState !== null) {
-      return pluginState;
-    }
-
-    const state = createFormattedInputEditorState(this._value);
-    const selection = this._selectionService.normalizeSelection(state, this._selection);
-
-    return state.withSelection(selection);
+    return this._projection.createState(this._pluginPipeline, this._value, this._selection);
   }
 
   private _createTransaction(command: TFormattedInputEditorCommand): IFormattedInputDispatchContext {
@@ -392,26 +372,7 @@ export class FormattedInputBrowserEditor implements IFormattedInputInstance {
   }
 
   private _buildProjection(state: FormattedInputEditorState): IFormattedInputWebRenderModel {
-    const projectionContext = this._pluginPipeline.execute(
-      new FormattedInputPluginContext({
-        phase: 'buildProjection',
-        rawValue: state.getRawValue(),
-        rawOffset: state.selection.focus.position.rawOffset,
-        state,
-      }),
-    );
-    const projection = projectionContext.getProjection() ?? this._projectionBuilder.build(state);
-    const afterProjectionContext = this._pluginPipeline.execute(
-      new FormattedInputPluginContext({
-        phase: 'afterProjection',
-        rawValue: state.getRawValue(),
-        rawOffset: state.selection.focus.position.rawOffset,
-        state,
-        projection,
-      }),
-    );
-
-    return afterProjectionContext.getProjection() ?? projection;
+    return this._projection.build(this._pluginPipeline, state);
   }
 
   private _dispatch(command: TFormattedInputEditorCommand): IFormattedInputEditorTransactionResult {

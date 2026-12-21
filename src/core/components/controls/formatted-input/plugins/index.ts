@@ -18,6 +18,7 @@ export type {
 export type { IFormattedInputPlugin, IFormattedInputPluginContextOptions, TFormattedInputPluginPhase } from './plugin';
 export { FormattedInputPluginContext } from './plugin';
 export { FormattedInputPluginPipeline } from './pipeline';
+export { FormattedInputPluginProjection } from './projection';
 export {
   FORMATTED_INPUT_MASK_DIGIT_RULE,
   FormattedInputMaskCharSetRule,
@@ -41,7 +42,4 @@ export type {
   TFormattedInputMaskTokenOptions,
 } from './mask';
 export { FormattedInputOtpPlugin } from './otp';
-export type {
-  IFormattedInputOtpPluginOptions,
-  IFormattedInputOtpSymbolClassNames,
-} from './otp';
+export type { IFormattedInputOtpPluginOptions, IFormattedInputOtpSymbolClassNames } from './otp';

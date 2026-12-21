@@ -15,6 +15,9 @@
   background: var(--background-checkbox-default);
   border-radius: var(--measurements-radius-xs);
   box-sizing: border-box;
+  transition:
+    border-color var(--measurements-transition),
+    background-color var(--measurements-transition);
   @apply --shadow-xs(rgba(20, 21, 26, 0.05));
 }
 
@@ -29,6 +32,7 @@
   opacity: 0;
 }
 
+.checked,
 .indeterminate {
   border-color: var(--border-base-surface);
   background: var(--background-checkbox-checked);
@@ -46,7 +50,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  display: flex;
+  display: none;
   flex-direction: column;
   flex: 1 0;
   align-items: center;
@@ -68,15 +72,7 @@
   }
 }
 
-.input + .wrapper .icon {
-  display: none;
-}
-
 .input:not(:disabled):hover + .wrapper {
-  border-color: var(--border-action-hover);
-}
-
-.input:not(:disabled):hover + .indeterminate {
   border-color: var(--border-action-hover);
 }
 
@@ -92,21 +88,13 @@
   cursor: not-allowed;
 }
 
-.input:checked + .wrapper {
-  border-color: var(--border-base-surface);
-  background: var(--background-checkbox-checked);
-}
-
-.input:checked + .wrapper .icon {
+.checked .icon,
+.indeterminate .icon {
   display: flex;
 }
 
-.input + .indeterminate .icon {
-  display: flex;
-}
-
-.input:disabled + .wrapper {
-  border-color: var(--background-checkbox-disabled);
-  background: var(--background-checkbox-disabled);
-  box-shadow: none;
+@media (prefers-reduced-motion: reduce) {
+  .wrapper {
+    transition: none;
+  }
 }

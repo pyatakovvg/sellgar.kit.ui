@@ -37,7 +37,7 @@
 - Без plugins editor работает как identity editor.
 - Plugins подключаются в `FormattedInputBrowserEditor` как runtime flow.
 - Визуальная модель строится через web projection, а browser runtime рендерит projection в DOM.
-- React adapter только монтирует browser runtime в DOM-контейнер и синхронизирует props.
+- React adapter выводит начальную projection для SSR/гидратации, затем монтирует browser runtime и синхронизирует props.
 - Нативный `<input>` или `<textarea>` не используется как editor surface.
 
 ## Public API и локальные файлы
@@ -65,7 +65,7 @@
 - Core model уже поддерживает document -> lines -> groups -> symbols.
 - Core содержит caret/selection model, transaction engine и web projection.
 - Browser runtime переводит DOM events в editor commands, рендерит projection и синхронизирует native DOM Selection.
-- React adapter не рендерит символы, каретку, выделение и не владеет raw value.
+- React adapter выводит символы только до запуска browser runtime; каретка, выделение и raw value остаются у editor.
 - React adapter отдаёт через `ref` public instance facade, а не DOM node.
 - DOM node доступен через `instance.getElement()`.
 - Browser runtime управляет mobile hints на DOM surface: `inputMode`, `enterKeyHint`, `autoCapitalize`, `autoCorrect`, `spellCheck`.

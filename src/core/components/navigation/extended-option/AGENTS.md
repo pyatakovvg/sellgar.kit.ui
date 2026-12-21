@@ -7,6 +7,8 @@
 - Текстовый label (string/number/bigint) получает стандартный Typography.
   Остальные ReactNode размещаются напрямую: в слот можно передать целый
   Checkbox с подписью, без внешних Typography и текстовых контейнеров.
+- Контейнер content не обрезает focus-visible вложенного контрола. Ellipsis
+  задаётся собственными text/caption; внешняя граница строки остаётся clipping boundary.
 - Стандартные текстовые label сохраняют типографику, размеры и ellipsis.
 - Раскрытие/выбор дерева не принадлежат ExtendedOption. Потребитель передаёт
   готовую кнопку в leadIcon или tailIcon, checkbox — в подходящий слот.

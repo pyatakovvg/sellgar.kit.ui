@@ -94,7 +94,6 @@
   justify-content: center;
   min-width: 0;
   padding: 0 var(--numbers-4);
-  overflow: hidden;
 }
 
 .text,

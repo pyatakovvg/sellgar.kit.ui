@@ -27,6 +27,7 @@
 - Public/local entrypoint: `plugins/index.ts`.
 - `plugin.ts` описывает единый plugin contract `execute(context): context`.
 - `pipeline.ts` выполняет plugins в порядке priority.
+- `projection.ts` содержит общий `FormattedInputPluginProjection`: создание состояния и projection для начального React-рендера и browser editor. Он не выполняет editor commands и не обращается к DOM.
 - `mask` содержит mask token/rule config, token style config и transaction strategy.
 
 ## Public API и локальные файлы

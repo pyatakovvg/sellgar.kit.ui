@@ -1,10 +1,12 @@
 import React from 'react';
 
-import { Checkbox } from '../../checkbox';
+import { Typography } from '../../../content/typography';
 import { Scrollbar } from '../../../layout/scrollbar';
 import { ExtendedOption } from '../../../navigation/extended-option';
-import { Typography } from '../../../content/typography';
-
+import { Badge } from '../../../status/badge';
+import { Checkbox } from '../../checkbox';
+import { selectionReducer } from './reducer/selection.reducer';
+import type { SelectionAction } from './reducer/selection.reducer';
 import s from './default.module.css';
 
 interface IProps<TOption, TKey extends string | number> extends Omit<
@@ -39,76 +41,69 @@ export const MultipleSelectList = <TOption, TKey extends string | number>({
   ...props
 }: IProps<TOption, TKey>): React.ReactElement => {
   const selected = new Set(value);
-  const available = options.filter((option) => !isOptionDisabled?.(option)).map(resolveKey);
+  const rows = options.map((option) => ({
+    key: resolveKey(option),
+    label: resolveValue(option),
+    caption: resolveCaption?.(option),
+    disabled: Boolean(isOptionDisabled?.(option)),
+  }));
+  const available = rows.filter((row) => !row.disabled).map((row) => row.key);
   const selectedCount = available.filter((key) => selected.has(key)).length;
   const allSelected = available.length > 0 && selectedCount === available.length;
+  const partiallySelected = selectedCount > 0 && !allSelected;
 
-  const toggle = (option: TOption): void => {
-    if (disabled || isOptionDisabled?.(option)) return;
-    const key = resolveKey(option);
-    onChange?.(selected.has(key) ? value.filter((item) => item !== key) : [...value, key]);
-  };
+  const dispatch = (action: SelectionAction<TKey>): void => {
+    if (disabled || available.length === 0) return;
 
-  const toggleAll = (): void => {
-    if (disabled || !available.length) return;
-    const availableKeys = new Set(available);
-    onChange?.(
-      allSelected
-        ? value.filter((key) => !availableKeys.has(key))
-        : [...value, ...available.filter((key) => !selected.has(key))],
-    );
+    onChange?.(selectionReducer(value, action));
   };
 
   return (
     <div {...props} role={'group'} aria-disabled={disabled} className={s.wrapper}>
+      {selectAllEnabled && rows.length > 0 ? (
+        <div className={s.header}>
+          <Checkbox
+            label={selectAllText}
+            size={'sm'}
+            checked={allSelected}
+            isIndeterminate={partiallySelected}
+            disabled={disabled || available.length === 0}
+            onChange={() => dispatch({ type: 'toggle-all', keys: available })}
+          />
+          <Badge label={available.length} size={'sm'} disabled={disabled || available.length === 0} />
+        </div>
+      ) : null}
       <Scrollbar className={s.scrollbar}>
         <div className={s.content}>
-          {!options.length ? (
+          {rows.length === 0 ? (
             <Typography size={'caption-l'}>
               <p className={s.empty}>{emptyText}</p>
             </Typography>
           ) : (
-            <>
-              {selectAllEnabled ? (
-                <ExtendedOption
-                  disabled={disabled || !available.length}
-                  label={
-                    <Checkbox
-                      label={selectAllText}
-                      size={'sm'}
-                      checked={allSelected}
-                      isIndeterminate={selectedCount > 0 && !allSelected}
-                      disabled={disabled || !available.length}
-                      onChange={toggleAll}
-                    />
-                  }
-                  onClick={(event) => {
-                    if (event.target instanceof Element && event.target.closest('label')) return;
-                    toggleAll();
-                  }}
-                />
-              ) : null}
-              {options.map((option) => (
-                <ExtendedOption
-                  key={resolveKey(option)}
-                  disabled={disabled || isOptionDisabled?.(option)}
-                  label={
-                    <Checkbox
-                      label={resolveValue(option)}
-                      caption={resolveCaption?.(option)}
-                      size={'sm'}
-                      checked={selected.has(resolveKey(option))}
-                      disabled={disabled || isOptionDisabled?.(option)}
-                      onChange={() => toggle(option)}
-                    />
-                  }
-                  onClick={(event) => {
-                    if (event.target instanceof Element && event.target.closest('label')) return;
-                    toggle(option);
-                  }}
-                />
-              ))}
-            </>
+            rows.map((row) => (
+              <ExtendedOption
+                key={`${typeof row.key}:${row.key}`}
+                disabled={disabled || row.disabled}
+                label={
+                  <Checkbox
+                    label={row.label}
+                    caption={row.caption}
+                    size={'sm'}
+                    checked={selected.has(row.key)}
+                    disabled={disabled || row.disabled}
+                    onChange={(event) =>
+                      dispatch({ type: 'set', keys: [row.key], checked: event.currentTarget.checked })
+                    }
+                  />
+                }
+                onClick={(event) => {
+                  if (disabled || row.disabled || (event.target instanceof Element && event.target.closest('label')))
+                    return;
+
+                  dispatch({ type: 'toggle', key: row.key });
+                }}
+              />
+            ))
           )}
         </div>
       </Scrollbar>

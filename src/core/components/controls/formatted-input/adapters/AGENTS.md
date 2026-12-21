@@ -22,7 +22,7 @@
 - Adapter предоставляет framework ref/API наружу.
 - Adapter не реализует mask/date/money/number logic.
 - Adapter не должен владеть raw/edit semantics.
-- Adapter не должен рендерить symbols/caret/selection.
+- Adapter может вывести начальные symbols для SSR/гидратации через общий projection flow. После запуска editor дальнейший render/caret/selection принадлежит browser runtime.
 
 ## Как реализован
 

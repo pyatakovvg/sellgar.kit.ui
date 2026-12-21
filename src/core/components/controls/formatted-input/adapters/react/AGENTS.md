@@ -16,12 +16,12 @@ Adapter связывает React props, ref и lifecycle с browser runtime `For
 
 ## Граница ответственности
 
-- Рендерит только mount container.
+- Рендерит mount container и начальное содержимое для SSR/гидратации через `InitialContent`.
 - Создаёт и уничтожает browser runtime.
 - Передаёт controlled props в browser runtime.
 - Прокидывает controlled raw value через `onChange`.
 - Не обрабатывает keyboard/pointer/clipboard events.
-- Не рендерит symbols/caret/selection.
+- После запуска editor удаляет начальное содержимое через React; дальнейшие symbols/caret/selection принадлежат browser runtime.
 - Не реализует formatter logic.
 - Не является местом для mask/date/money/number algorithms.
 
@@ -30,6 +30,7 @@ Adapter связывает React props, ref и lifecycle с browser runtime `For
 - Public/local entrypoint: `index.ts`.
 - Source: `formatted-input.tsx`.
 - CSS module: `default.module.css`, рядом с React source that imports it.
+- `initial-content` строит начальную projection через общий plugin flow и использует CSS classes browser renderer.
 - Parent `formatted-input.tsx` переэкспортирует этот adapter как текущую React-реализацию компонента.
 
 ## Public API и локальные файлы

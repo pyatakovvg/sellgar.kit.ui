@@ -29,6 +29,7 @@
 - Public/local entrypoint: `index.ts`.
 - Browser editor orchestration: `editor.ts`.
 - DOM renderer: `dom-renderer.ts`.
+- State/projection creation делегируется общему `FormattedInputPluginProjection` из `../plugins`; command flow остаётся в browser editor.
 - View parts: `symbol-view.ts`, `line-view.ts`.
 - Controllers: `keyboard-controller.ts`, `pointer-controller.ts`.
 - CSS class contract: `class-names.ts`.

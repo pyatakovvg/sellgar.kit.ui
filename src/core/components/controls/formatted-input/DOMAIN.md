@@ -40,7 +40,13 @@ domain
 
 `browser runtime` переводит DOM events в commands, рендерит projection в DOM и синхронизирует native DOM Selection.
 
-`framework adapter` только монтирует browser runtime, синхронизирует props и отдаёт ref.
+`framework adapter` выводит начальную projection для SSR и первого клиентского рендера.
+В layout effect он монтирует browser runtime и удаляет начальную разметку через React.
+Дальнейший рендер, события и selection остаются у browser runtime; adapter синхронизирует props и отдаёт ref.
+
+Начальное состояние и projection строятся через общий `FormattedInputPluginProjection`
+на фазах `createState`, `buildProjection`, `afterProjection`. Editor commands и
+`onChange` при начальном рендере не вызываются. Публичный raw/ref contract сохраняется.
 
 ## Domain Model
 

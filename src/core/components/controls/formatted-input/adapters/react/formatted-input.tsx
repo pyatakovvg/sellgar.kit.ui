@@ -1,12 +1,11 @@
-import React from 'react';
 import cn from 'classnames';
-
-import { FormattedInputBrowserEditor } from '../../browser';
+import React from 'react';
 
 import type { IFormattedInputBrowserChangeMeta, IFormattedInputInstance } from '../../browser';
+import { FormattedInputBrowserEditor } from '../../browser';
 import type { IFormattedInputPlugin } from '../../plugins';
-
 import s from './default.module.css';
+import { InitialContent } from './initial-content';
 
 interface IFormattedInputChangeMeta extends IFormattedInputBrowserChangeMeta {}
 
@@ -67,6 +66,7 @@ export const FormattedInput: React.FC<IFormattedInputProps> = ({
   spellCheck,
   ...props
 }) => {
+  const [editorReady, setEditorReady] = React.useState(false);
   const rootRef = React.useRef<HTMLSpanElement | null>(null);
   const editorRef = React.useRef<FormattedInputBrowserEditor | null>(null);
 
@@ -97,6 +97,7 @@ export const FormattedInput: React.FC<IFormattedInputProps> = ({
       spellCheck,
       classNames,
     });
+    setEditorReady(true);
 
     return () => {
       editorRef.current?.destroy();
@@ -152,5 +153,13 @@ export const FormattedInput: React.FC<IFormattedInputProps> = ({
     spellCheck,
   ]);
 
-  return <span {...props} ref={setRootRef} className={cn(s.root, className)} />;
+  const rootClassName = cn(s.root, className);
+
+  return (
+    <span {...props} ref={setRootRef} className={rootClassName}>
+      {editorReady ? null : (
+        <InitialContent classNames={classNames} value={value} placeholder={placeholder} plugins={plugins} />
+      )}
+    </span>
+  );
 };

@@ -1,80 +1,27 @@
-# AGENTS.md
+# Checkbox.Element
 
-## Тип документа
+Приватная реализация input и индикатора штатного Checkbox. Публичный API и внешний вид сохраняются; новые exports не добавлять.
 
-Компонентный AGENTS.
+## Состояние
 
-Путь: `src/core/components/controls/checkbox/element`.
+- Чистый checkboxStateReducer описывает unchecked/checked/mixed. В mixed сохраняется underlying checked: оба сочетания существующих checked/isIndeterminate допустимы.
+- Controlled checked берётся непосредственно из props через resolve; его нельзя копировать в локальное состояние и затем синхронизировать эффектами.
+- React.useReducer хранит только существующий uncontrolled режим defaultChecked. Native change передаёт фактический checked; native defaultChecked и form.reset сохраняются.
+- Фон, видимость и вид иконки определяются одним FSM-состоянием через классы checked/indeterminate. CSS :checked/:indeterminate не участвует в отображении выбора.
+- Native indeterminate синхронизируется callback ref во время commit. Effect/useLayoutEffect, key/remount и дополнительные компоненты-замены не нужны.
+- Callback ref также согласует uncontrolled checked с нативным input при изменении defaultChecked и подписывается на reset его form. Cleanup удаляет listener. Чтение checked после reset выполняется в microtask после default action; отменённый reset игнорируется.
 
-## Что это
+## Сохранение контракта
 
-`Element` — компонент в срезе `core/components`.
+- size/isIndeterminate, native attributes, value/name, disabled/readOnly, onBlur и формат native onChange не меняются.
+- onChange вызывается один раз с исходным React.ChangeEvent<HTMLInputElement>.
+- Существующие IProps и локальный фасад сохраняются; внутренний reducer не экспортируется из фасада.
+- Используются прежние CSS tokens, размеры, иконки и focus/hover/disabled оформление. Изменяются только селекторы состояния выбора.
+- По отдельному запросу пользователя hover сглажен: border-color/background-color используют measurements-transition (200 ms); prefers-reduced-motion отключает transition. Прочие расхождения с Figma не исправляются этой правкой.
 
-## Назначение
+## Проверки
 
-Внутренний visual/control element для Checkbox: отвечает за нативную или имитированную часть переключателя внутри parent `Checkbox`.
-
-## Граница ответственности
-
-- Отвечает за поведение и разметку, которые реализованы в собственном source каталога.
-- Не должен брать на себя ответственность соседних слоёв: primitives не владеют lifecycle, compositions не становятся runtime interaction без отдельного решения, interactions не превращаются в feature runtime.
-- Дочерние части каталога считаются implementation details, если они не экспортированы через parent public API.
-- Дочерних компонентных узлов нет.
-
-## Как реализован
-
-- Public/local entrypoint: `src/core/components/controls/checkbox/element/index.ts`.
-- Source: `src/core/components/controls/checkbox/element/element.tsx`.
-- Собственных child nodes нет.
-- Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
-- Рендерит native `<input>`; сохранять value/onChange contract и accessibility attributes.
-- `indeterminate` является отдельным visual state и должен иметь hover/disabled coverage на уровне parent story.
-
-## Public API и локальные файлы
-
-- `export { Element } from './element.tsx';`
-- Consumer import: прямой public import из `@sellgar/kit` не подтверждён; использовать через ближайший parent/component API.
-- Exported/source names: `Element`, `IProps`.
-- Props из `IProps`: `size`, `isIndeterminate`.
-- Локальных parts нет.
-
-## Контракт изменения
-
-- Не менять локальные exports (`export { Element } from './element.tsx';`) без оценки public API.
-- Узел является scoped/internal для ближайшего родителя; не выводить его в public barrels без отдельного решения.
-- Props contract: `size`, `isIndeterminate`. Новые/изменённые props нужно отражать в story и документации.
-- Native `<input>` нельзя менять без пересмотра value/onChange/focus/accessibility contract.
-
-## Фактическое поведение
-
-- Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
-- Рендерит native `<input>`; сохранять value/onChange contract и accessibility attributes.
-- `indeterminate` является отдельным visual state и должен иметь hover/disabled coverage на уровне parent story.
-
-## Зависимости
-
-- Внешние runtime imports: `react`, `classnames`.
-- Локальные imports: `../../../../../../icons`, `./default.module.css`.
-
-## Правила изменений
-
-- Сохранять ближайший `index.ts` как интерфейс каталога; не добавлять обходные imports внутрь implementation files.
-- Primitive не должен владеть overlay, routing, global feature state или сложным interaction lifecycle.
-- Новые helpers/subcomponents держать рядом с компонентом, пока они не используются несколькими соседними узлами.
-- Не добавлять зависимость на `features` из core-компонентов.
-- Не добавлять новые public exports, theme tokens или i18n API без отдельного решения.
-
-## Риски и точки внимания
-
-- Переданный consumer `className` может не merge-иться с внутренними CSS module classes.
-
-## Технический долг
-
-- Решить contract для consumer `className`: merge, запрет или отдельный slot API.
-
-## Проверка
-
-- Минимальная проверка source: `../../node_modules/.bin/tsc -p tsconfig.json --noEmit --incremental false`.
-- Для изменений public exports, props contract или сборки: `yarn build` в `library/kit`.
-- Parent Storybook scenario: `../../clients/storybook/src/kit/core/components/controls/checkbox/checkbox.stories.tsx`.
-- Для визуальных изменений проверить размеры, disabled/active states, DOM order, keyboard/focus behavior и responsive layout, если они применимы к компоненту.
+- TypeScript кита, scoped Prettier/ESLint/Stylelint.
+- Чистые unit-тесты reducer через node, без component tests и новых stories.
+- Browser smoke штатного Checkbox: оба размера, none/mixed/checked, оба underlying checked при mixed, native change, defaultChecked, изменение defaultChecked, обычный/отменённый form.reset, disabled и клавиатура.
+- Исходный сценарий NewSelectList.Multiple в форме магазина: выбор способов по одному, общий переключатель и независимый выбор ПВЗ. Ничего не сохранять.

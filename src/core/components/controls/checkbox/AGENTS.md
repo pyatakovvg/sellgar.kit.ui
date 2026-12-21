@@ -26,8 +26,8 @@ Boolean control primitive с label/caption и indeterminate visual state.
 - Public/local entrypoint: `src/core/components/controls/checkbox/index.ts`.
 - Source: `src/core/components/controls/checkbox/checkbox.tsx`.
 - Child node: `src/core/components/controls/checkbox/element`.
-- Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
-- Storybook должен показывать базовые checked/unchecked/indeterminate/disabled states, включая `indeterminate + disabled`.
+- Внутренний Element выводит оформление из единой FSM-модели checked/unchecked/mixed; controlled checked остаётся во владении потребителя.
+- Сохраняются базовые checked/unchecked/indeterminate/disabled states, включая `indeterminate + disabled`, размеры и нативные события. Обычные изменения проверяются browser smoke; stories добавлять только по отдельному запросу.
 
 ## Public API и локальные файлы
 
@@ -45,8 +45,8 @@ Boolean control primitive с label/caption и indeterminate visual state.
 
 ## Фактическое поведение
 
-- Использует memoized derivation/callbacks; зависимости hooks должны оставаться точными.
-- Storybook должен показывать базовые checked/unchecked/indeterminate/disabled states, включая `indeterminate + disabled`.
+- Внутренний Element выводит оформление из единой FSM-модели checked/unchecked/mixed; controlled checked остаётся во владении потребителя.
+- Сохраняются базовые checked/unchecked/indeterminate/disabled states, включая `indeterminate + disabled`, размеры и нативные события. Обычные изменения проверяются browser smoke; stories добавлять только по отдельному запросу.
 
 ## Зависимости
 
