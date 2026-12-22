@@ -16,6 +16,15 @@
   }
 }
 
+.internal {
+  height: 100%;
+  min-height: 0;
+
+  > .scroller {
+    height: 100%;
+  }
+}
+
 .standalone {
   --table-content-radius: max(0px, calc(var(--measurements-radius-lg) - var(--numbers-1)));
   border: var(--numbers-1) solid var(--border-base-divider);
@@ -34,10 +43,6 @@
   width: 100%;
   min-width: 0;
   border-radius: var(--table-content-radius, 0px);
-}
-
-.internal {
-  max-height: var(--numbers-520);
 }
 
 .surface {

@@ -26,12 +26,12 @@ export const Surface: React.FC = () => {
   const [portal, setPortal] = React.useState<HTMLDivElement | null>(null);
   const wrapperClassName = cn(
     s.wrapper,
-    { [s.standalone]: environment.surface === 'standalone' },
+    {
+      [s.standalone]: environment.surface === 'standalone',
+      [s.internal]: !environment.scrollEnvironment && environment.scroll === 'internal',
+    },
     environment.className,
   );
-  const scrollerClassName = cn(s.scroller, {
-    [s.internal]: !environment.scrollEnvironment && environment.scroll === 'internal',
-  });
   const ScrollContainer = environment.scrollEnvironment ? 'div' : Scrollbar;
   const style: SurfaceStyle = { '--table-sticky-top': environment.stickyTop };
 
@@ -71,7 +71,7 @@ export const Surface: React.FC = () => {
       <div ref={probe} className={s.probe} aria-hidden="true" />
       <ScrollContainer
         ref={scrollHost}
-        className={scrollerClassName}
+        className={s.scroller}
         data-table-scroll={!environment.scrollEnvironment || undefined}
       >
         <div ref={surface} className={s.surface}>
