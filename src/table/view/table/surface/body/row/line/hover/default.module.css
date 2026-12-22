@@ -10,6 +10,10 @@
     visibility var(--measurements-transition) linear;
 }
 
+.separated {
+  top: var(--numbers-1);
+}
+
 .viewport {
   position: sticky;
   left: 0;
