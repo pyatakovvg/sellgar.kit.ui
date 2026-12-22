@@ -6,7 +6,11 @@ import cn from 'classnames';
 import css from './nav-bar.module.css';
 
 const NavBarComponent: React.FC<React.PropsWithChildren> = (props) => {
-  return <div className={css.wrapper}>{props.children}</div>;
+  return (
+    <div className={css.frame}>
+      <div className={css.wrapper}>{props.children}</div>
+    </div>
+  );
 };
 
 type TItem = {

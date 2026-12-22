@@ -1,14 +1,31 @@
+.frame {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
 .wrapper {
-  width: 100vw;
-  display: flex;
-  justify-content: space-between;
+  --nav-bar-width: var(--nav-bar-design-width, var(--numbers-390));
+  --nav-bar-height: calc(var(--numbers-1) + 2 * var(--numbers-10) + var(--numbers-46));
+  --nav-bar-scale: min(1, tan(atan2(100cqw, var(--nav-bar-width))));
+
+  width: calc(100cqw / var(--nav-bar-scale));
+  height: var(--nav-bar-height);
+  margin-top: calc(var(--nav-bar-height) * (var(--nav-bar-scale) - 1));
+  transform: scale(var(--nav-bar-scale));
+  transform-origin: left bottom;
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   padding: var(--numbers-10) var(--numbers-16);
   border-radius: var(--numbers-16) var(--numbers-16) 0 0;
   border-top: var(--numbers-1) solid var(--border-base-neutral);
 }
 
 .item {
-  width: var(--numbers-80);
+  width: 100%;
   height: var(--numbers-46);
   border-radius: var(--numbers-10);
   display: flex;
@@ -26,9 +43,17 @@
     color: var(--icon-base-secondary);
     width: var(--numbers-20);
     height: var(--numbers-20);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+      display: block;
+    }
   }
 
   .caption {
+    max-width: 100%;
     color: var(--text-base-tertiary);
     white-space: nowrap;
     overflow: hidden;

@@ -39,7 +39,7 @@
 
   --background-surface-neutral: var(--colors-gray-13);
   --background-surface-neutral-subtle: var(--colors-gray-12);
-  --background-surface-neutral-strong: var(--colors-gray-12);
+  --background-surface-neutral-strong: var(--colors-gray-11);
 
   --background-surface-destructive: var(--colors-red-13);
   --background-surface-destructive-subtle: var(--colors-red-12);

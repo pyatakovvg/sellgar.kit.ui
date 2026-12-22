@@ -18,7 +18,7 @@
   min-height: 0;
   align-items: flex-end;
   backdrop-filter: blur(var(--numbers-1));
-  background: var(--colors-gray-6a);
+  background: var(--background-overlay-backdrop);
   overflow: hidden;
 }
 

@@ -8,6 +8,8 @@
   --background-overlay-active-hover: var(--colors-gray-2a);
 
   --background-overlay-custom: var(--colors-gray-2a);
+
+  --background-overlay-backdrop: var(--colors-gray-backdrop-1);
 }
 
 :root[data-theme='dark'] {
@@ -20,4 +22,6 @@
   --background-overlay-active-hover: var(--colors-white-2);
 
   --background-overlay-custom: var(--colors-white-1);
+
+  --background-overlay-backdrop: var(--colors-gray-backdrop-2);
 }

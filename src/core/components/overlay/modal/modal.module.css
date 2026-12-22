@@ -16,7 +16,7 @@
   flex: 1 0;
   padding: var(--numbers-24);
   backdrop-filter: blur(var(--numbers-1));
-  background: var(--colors-gray-6a);
+  background: var(--background-overlay-backdrop);
 }
 
 .close {

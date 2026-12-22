@@ -83,6 +83,6 @@
   flex-direction: column;
   align-items: flex-end;
   overflow: auto;
-  background: var(--colors-gray-6a);
+  background: var(--background-overlay-backdrop);
   backdrop-filter: blur(var(--numbers-1));
 }

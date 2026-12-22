@@ -32,7 +32,7 @@
 :root[data-theme='dark'] {
   --background-accent-gray: var(--colors-gray-13);
   --background-accent-gray-subtle: var(--colors-gray-12);
-  --background-accent-gray-accent: var(--colors-gray-9);
+  --background-accent-gray-accent: var(--colors-gray-10);
   --background-accent-gray-bold: var(--colors-gray-11);
 
   --background-accent-blue: var(--colors-blue-13);
