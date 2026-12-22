@@ -14,10 +14,17 @@ export interface TableRowEventPayload<T> {
   nativeEvent: React.MouseEvent<HTMLDivElement>;
 }
 
+export interface TableRowHoverContext<T> {
+  row: T;
+  rowIndex: number;
+}
+
 export interface TableRowHandlers<T> {
   click?(payload: TableRowEventPayload<T>): void;
   doubleClick?(payload: TableRowEventPayload<T>): void;
   contextMenu?(payload: TableRowEventPayload<T>): void;
+  /** Renders the row overlay. Interactive descendants must enable pointer events locally. */
+  hover?(context: TableRowHoverContext<T>): React.ReactNode;
 }
 
 export interface TableRowConfig<T> {

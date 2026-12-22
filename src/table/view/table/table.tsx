@@ -181,7 +181,11 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
           }
         : undefined,
       align: (columnId) => columnsById.get(columnId)?.align,
-      interactive: Boolean(configuration.row?.handlers),
+      interactive: Boolean(
+        configuration.row?.handlers?.click ||
+        configuration.row?.handlers?.doubleClick ||
+        configuration.row?.handlers?.contextMenu,
+      ),
       primaryAction: Boolean(configuration.row?.handlers?.click),
       delayClick: Boolean(configuration.row?.handlers?.click && configuration.row.handlers.doubleClick),
       expandable: Boolean(configuration.renderers.expanded),
@@ -207,6 +211,13 @@ const TableComponent = <T extends object>(props: IProps<T>) => {
         (configuration.renderers.columns.get(columnId) ?? configuration.subrows?.renderers.get(columnId))?.actions ??
         [],
       renderEmpty: () => configuration.renderers.empty?.() ?? 'Нет данных',
+      renderHover: configuration.row?.handlers?.hover
+        ? (rowId) => {
+            const record = recordsById.get(rowId);
+            if (!record) return null;
+            return configuration.row?.handlers?.hover?.({ row: record.data, rowIndex: record.index });
+          }
+        : undefined,
       renderExpanded: (rowId) => {
         const record = recordsById.get(rowId);
         if (!record) return null;

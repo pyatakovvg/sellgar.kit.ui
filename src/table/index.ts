@@ -45,6 +45,7 @@ export type {
   TableRowEventPayload,
   TableRowEventTrigger,
   TableRowHandlers,
+  TableRowHoverContext,
   TableSelectConfig,
   TableSize,
   TableStickyHeaderConfig,

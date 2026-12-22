@@ -1,0 +1,24 @@
+.wrapper {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  opacity: var(--table-row-hover-opacity);
+  visibility: var(--table-row-hover-visibility);
+  pointer-events: none;
+  transition:
+    opacity var(--measurements-transition) ease-out,
+    visibility var(--measurements-transition) linear;
+}
+
+.viewport {
+  position: sticky;
+  left: 0;
+  width: var(--table-viewport-width);
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper {
+    transition: none;
+  }
+}

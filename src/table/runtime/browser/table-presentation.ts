@@ -97,6 +97,7 @@ export class TablePresentation {
     const own = (element: Element) => owns(element) && !isMeasurement(element);
     const elements = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(own);
     const empty = state.rowCount === 0 && !state.error;
+    setStyle(root, '--table-viewport-width', numbers(state.viewport.width));
     setStyle(
       root,
       'contain-intrinsic-inline-size',

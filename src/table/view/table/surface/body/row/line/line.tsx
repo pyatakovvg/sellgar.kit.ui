@@ -4,6 +4,7 @@ import cn from 'classnames';
 import { useTableEnvironment, useTableSnapshot } from '../../../../context/table-context';
 import { useTableRow } from '../context/row-context';
 import { Cell } from './cell';
+import { Hover } from './hover';
 import { SubrowContext } from './context/subrow-context';
 
 import s from './default.module.css';
@@ -12,6 +13,7 @@ export const Line: React.FC = () => {
   const environment = useTableEnvironment();
   const state = useTableSnapshot();
   const row = useTableRow();
+  const hasHover = Boolean(environment.renderHover);
   const subrows = environment.subrows?.(row.id);
   const selected = React.useSyncExternalStore(
     environment.selection.subscribe,
@@ -25,6 +27,7 @@ export const Line: React.FC = () => {
     [s.interactive]: environment.interactive,
     [s.selected]: selected,
     [s.subrows]: Boolean(subrows),
+    [s.hoverable]: hasHover,
   });
 
   React.useLayoutEffect(
@@ -114,7 +117,7 @@ export const Line: React.FC = () => {
         className={wrapperClassName}
         role="row"
         aria-selected={environment.selection.getSnapshot().enabled ? selected : undefined}
-        tabIndex={environment.primaryAction ? 0 : undefined}
+        tabIndex={environment.primaryAction || hasHover ? 0 : undefined}
         onKeyDown={handleKeyDown}
         aria-rowindex={row.index + 1 + Number(environment.hasHeader)}
         data-row-id={row.id}
@@ -141,6 +144,7 @@ export const Line: React.FC = () => {
           },
         )}
         {subrows && <div className={s.constraints} data-table-subrow-constraints="true" aria-hidden="true" inert />}
+        {hasHover && <Hover />}
       </div>
     </SubrowContext.Provider>
   );

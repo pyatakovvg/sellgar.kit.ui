@@ -57,6 +57,7 @@ export interface TableEnvironment {
     treeTrigger: React.FC,
   ): React.ReactNode;
   renderExpanded(rowId: string): React.ReactNode;
+  renderHover?(rowId: string): React.ReactNode;
   rowEvent(rowId: string, trigger: TableRowEventTrigger, event: React.MouseEvent<HTMLDivElement>): void;
 }
 

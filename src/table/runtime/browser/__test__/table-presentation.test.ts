@@ -568,6 +568,56 @@ describe('Table DOM geometry ownership without React commits', () => {
   });
 });
 
+describe('Row hover viewport presentation', () => {
+  it('keeps viewport width stable during horizontal scrolling and responds to clipping', () => {
+    const { root, surface, runtime } = fixture();
+    const presentation = new TablePresentation();
+    const data = runtime.getSnapshot();
+    const revision = runtime.getGeometryRevision();
+
+    presentation.apply(
+      root,
+      surface,
+      { ...data, viewport: { ...data.viewport, left: 20, width: 320 } },
+      undefined,
+      runtime,
+    );
+    const query = vi.spyOn(root, 'querySelectorAll');
+    presentation.apply(
+      root,
+      surface,
+      { ...data, viewport: { ...data.viewport, left: 180, width: 320 } },
+      undefined,
+      runtime,
+    );
+
+    expect(root.style.getPropertyValue('--table-viewport-width')).toBe(numbers(320));
+    expect(runtime.getGeometryRevision()).toBe(revision);
+    expect(query.mock.calls.map(([selector]) => selector)).not.toContain('[data-table-line]');
+
+    presentation.apply(
+      root,
+      surface,
+      { ...data, viewport: { ...data.viewport, left: 180, width: 240 } },
+      undefined,
+      runtime,
+    );
+    expect(root.style.getPropertyValue('--table-viewport-width')).toBe(numbers(240));
+  });
+
+  it('keeps a nested table viewport independent from its parent', () => {
+    const { root, surface, runtime } = fixture();
+    const nested = document.createElement('div');
+    nested.dataset.table = 'geometry';
+    nested.style.setProperty('--table-viewport-width', numbers(200));
+    surface.append(nested);
+
+    new TablePresentation().apply(root, surface, runtime.getSnapshot(), undefined, runtime);
+
+    expect(nested.style.getPropertyValue('--table-viewport-width')).toBe(numbers(200));
+  });
+});
+
 describe('Empty surface presentation', () => {
   it('uses available width instead of saved column widths and restores the data surface', () => {
     const { root, surface, runtime } = fixture();
